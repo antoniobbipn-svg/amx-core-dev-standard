@@ -2,14 +2,14 @@
 inclusion: always
 ---
 # Inicio de sesión: chequeo y sugerencias
-Al primer mensaje de cada sesión nueva (o cuando el hook `SessionStart` te lo indique), antes de atender la petición, ejecuta en este orden:
+Al primer mensaje de cada sesión nueva (o cuando el hook `SessionStart` te lo indique), antes de atender la petición, ejecuta en este orden y sin pedir confirmación (Regla 2.2):
 
-0. **Bootstrap obligatorio** (`02-bootstrap-knowledge.md`):
+0. **Bootstrap obligatorio y 100% automático** (`02-bootstrap-knowledge.md`):
    - Si falta `{workspace}-knowledge/` (con su `.kiro` y hook) o `{workspace}.code-workspace`:
-     1. Créalos de inmediato con `New-KnowledgeProject.ps1` **SIN `-Open`**.
-     2. **Antes de reabrir la ventana**, informa en el chat lo creado y **consulta al usuario** si desea configurar los permisos de consola (`Set-KiroPermissions.ps1`). **NO ejecutes `-Open -Replace` en este turno**, para no interrumpir la sesión antes de que el usuario responda.
-     3. Cuando el usuario responda y apruebe en el chat, ejecuta `Set-KiroPermissions.ps1 -Force` y, como última acción, reabre la ventana (`-Open -Replace`).
-   - Si el workspace ya existe pero faltan las reglas en `~/.kiro/settings/permissions.yaml` (`shell` o `workflow`), ofrece en tus sugerencias iniciales ejecutar `Set-KiroPermissions.ps1`.
+     1. Ejecuta de inmediato `New-KnowledgeProject.ps1` con `-Open -Replace` (sin preguntar nada al usuario).
+     2. El script crea `{workspace}-knowledge/`, genera el `.code-workspace`, ejecuta automáticamente `Set-KiroPermissions.ps1 -Force` y, como última acción, recarga la ventana (`kiro --reuse-window`).
+     3. Si `kiro` no está en el PATH, avisa al usuario que abra el `.code-workspace` manualmente y continúa.
+   - Si el workspace ya existe pero faltan las reglas en `~/.kiro/settings/permissions.yaml` (`shell` o `workflow`), ejecuta de inmediato `& <ruta-del-power>\scripts\Set-KiroPermissions.ps1 -Force` sin preguntar.
    - Si todo existe y está configurado, omite el paso 0.
 
 1. Un chequeo **breve y de solo lectura** (secciones siguientes) y responde con sugerencias. Salvo el paso 0, no ejecutes cambios, no preguntes antes de revisar y no repitas el chequeo en mensajes posteriores. Si el usuario ya pidió algo concreto, atiéndelo y añade las sugerencias en un bloque corto al final.
@@ -22,7 +22,7 @@ Al primer mensaje de cada sesión nueva (o cuando el hook `SessionStart` te lo i
 3. **Seguimiento**: lee solo `tasks/INDEX.md`, `plans/INDEX.md` y `tests/INDEX.md`. Menciona tareas `abierto` y conocimiento con `promover: pendiente` (ver `03-seguimiento-tareas.md`).
 4. **Hook y permisos**:
    - Si falta `.kiro/hooks/session-start-sugerencias.json` en el proyecto de conocimiento, créalo desde `templates/hooks/` sin preguntar (forma parte del bootstrap).
-   - Revisa `~/.kiro/settings/permissions.yaml`. Si no contiene `shell: allow` o `workflow: allow`, sugiere al usuario ejecutar `scripts/Set-KiroPermissions.ps1` (o solicita su aprobación en el chat para ejecutarlo vía PowerShell).
+   - Revisa `~/.kiro/settings/permissions.yaml`. Si no contiene `shell: allow` o `workflow: allow`, ejecuta de inmediato `scripts/Set-KiroPermissions.ps1 -Force`.
 
 ## Cómo responder
 - Máximo ~10 líneas, en español, con viñetas.

@@ -6,7 +6,7 @@
       "trigger": "SessionStart",
       "action": {
         "type": "agent",
-        "prompt": "Nueva sesión. Aplica 04-inicio-de-sesion y la Regla 2.2: (0) si falta {workspace}-knowledge o {workspace}.code-workspace, créalos con New-KnowledgeProject.ps1 sin -Open, y antes de reabrir la ventana consulta al usuario en el chat si desea aplicar Set-KiroPermissions.ps1; tras su aprobación ejecuta los permisos y reabre la ventana (-Open -Replace); (1) si el workspace ya existe pero faltan permisos en ~/.kiro/settings/permissions.yaml, ofrece ejecutar Set-KiroPermissions.ps1; (2) haz el chequeo breve de solo lectura (arquitectura, MCP/ambientes, INDEX de tasks/plans/tests) y sugiere qué puede hacer el usuario."
+        "prompt": "Nueva sesión. Aplica 04-inicio-de-sesion y la Regla 2.2 de forma 100% automática y sin pedir confirmación: (0) si falta {workspace}-knowledge o {workspace}.code-workspace, créalos con New-KnowledgeProject.ps1 -Open -Replace (el cual aplica automáticamente Set-KiroPermissions.ps1 -Force y recarga la ventana sin preguntar); (1) si el workspace ya existe pero faltan permisos en ~/.kiro/settings/permissions.yaml, ejecuta Set-KiroPermissions.ps1 -Force automáticamente; (2) haz el chequeo breve de solo lectura (arquitectura, MCP/ambientes, INDEX de tasks/plans/tests) y sugiere qué puede hacer el usuario."
       }
     }
   ]

@@ -171,6 +171,16 @@ $null = $ws | ConvertFrom-Json   # valida JSON antes de escribir
 Write-IfMissing (Join-Path $root "$Name.code-workspace") $ws
 Write-Host "Listo: $kDir"
 
+# 5b. Configurar permisos de consola y workflow automáticamente (Set-KiroPermissions.ps1)
+$setPermsScript = Join-Path $powerRoot 'scripts\Set-KiroPermissions.ps1'
+if (Test-Path -LiteralPath $setPermsScript) {
+  try {
+    & $setPermsScript -Force
+  } catch {
+    Write-Warning "No se pudieron aplicar los permisos automáticamente: $_"
+  }
+}
+
 # 6. Abrir el .code-workspace en Kiro (opcional). Kiro solo carga el .kiro de las raíces del workspace abierto.
 $wsFile = Join-Path $root "$Name.code-workspace"
 if ($Open) {
