@@ -8,7 +8,8 @@
   sin interrupciones de confirmación por comando).
   Posteriormente despliega y registra el Power en el entorno global de Kiro:
     1. Ejecuta 'scripts/Set-KiroPermissions.ps1' con respaldo automático (.bak) e idempotencia.
-    2. Copia los archivos del Power a $env:USERPROFILE\.kiro\powers\installed\<nombre-power>.
+    2. Copia los archivos del Power a $env:USERPROFILE\.kiro\powers\installed\<nombre-power> e instala
+       el steering global 'templates/global-steering/*.md' en $env:USERPROFILE\.kiro\steering (bootstrap obligatorio).
     3. Registra el Power en $env:USERPROFILE\.kiro\powers\installed.json.
     4. Registra la fuente local en $env:USERPROFILE\.kiro\powers\registries\user-added.json.
 .PARAMETER KiroHome
@@ -95,6 +96,23 @@ if ($PSCmdlet.ShouldProcess($targetPowerDir, "Instalar Power en '$targetPowerDir
         }
     }
     Write-Host "  [OK] Archivos instalados en: $targetPowerDir" -ForegroundColor Green
+
+    # Steering GLOBAL (inclusion: always) para que el bootstrap obligatorio rija en todo workspace,
+    # sin depender de la activación del power por keywords. Idempotente; respalda si el contenido difiere.
+    $globalTplDir = Join-Path $powerRoot 'templates\global-steering'
+    if (Test-Path -LiteralPath $globalTplDir) {
+        $globalSteeringDir = Join-Path $KiroHome 'steering'
+        New-Item -ItemType Directory -Force -Path $globalSteeringDir | Out-Null
+        foreach ($f in Get-ChildItem -LiteralPath $globalTplDir -Filter *.md -File) {
+            $dest = Join-Path $globalSteeringDir $f.Name
+            if (Test-Path -LiteralPath $dest) {
+                if ((Get-FileHash -LiteralPath $dest).Hash -eq (Get-FileHash -LiteralPath $f.FullName).Hash) { continue }
+                Copy-Item -LiteralPath $dest -Destination "$dest.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')" -Force
+            }
+            Copy-Item -LiteralPath $f.FullName -Destination $dest -Force
+        }
+        Write-Host "  [OK] Steering global instalado en: $globalSteeringDir" -ForegroundColor Green
+    }
 }
 
 # 5. [PASO 3] Registrar Power en installed.json y registries/user-added.json
@@ -181,9 +199,8 @@ if ($PSCmdlet.ShouldProcess($installedJsonPath, "Registrar '$powerName' en insta
     }
 
     if ($null -ne $foundEntry) {
-        $foundEntry.displayName = $displayName
-        $foundEntry.description = $description
-        $foundEntry.source = $newPowerEntry.source
+        $idx = $powerList.IndexOf($foundEntry)
+        $powerList[$idx] = $newPowerEntry
     } else {
         [void]$powerList.Add($newPowerEntry)
     }
@@ -198,5 +215,6 @@ Write-Host "`n==========================================================" -Foreg
 Write-Host " Instalación completada exitosamente." -ForegroundColor Green
 Write-Host " - Permisos de consola y workflow: Configurados" -ForegroundColor Green
 Write-Host " - Power instalado en: $targetPowerDir" -ForegroundColor Green
+Write-Host " - Steering global (bootstrap obligatorio): $(Join-Path $KiroHome 'steering')" -ForegroundColor Green
 Write-Host " - El Power '$powerName' ya está activo y disponible en Kiro." -ForegroundColor Green
 Write-Host "==========================================================" -ForegroundColor Green

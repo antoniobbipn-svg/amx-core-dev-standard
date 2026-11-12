@@ -1,7 +1,7 @@
 {
   "folders": [
     {
-      "name": "{{WORKSPACE}} · Conocimiento",
+      "name": "{{WORKSPACE}}-knowledge",
       "path": "{{WORKSPACE}}-knowledge"
     }__PROJECT_FOLDERS__
   ],

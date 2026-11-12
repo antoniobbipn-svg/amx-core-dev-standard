@@ -14,7 +14,7 @@ El diseño UX/UI vive en el power hermano `claro-ui-design-2025`. Sigue el está
 | `steering/01-arquitectura-semilla.md` | Memoria viva de arquitectura **semilla** (esqueleto a poblar con el análisis del workspace). `inclusion: always`. |
 | `steering/02-bootstrap-knowledge.md` | Bootstrap: guía al agente a crear el proyecto de conocimiento y el `.code-workspace`. `inclusion: always`. |
 | `steering/03-seguimiento-tareas.md` | Seguimiento de `tasks/`, `plans/` y `tests/`: frontmatter de estado (abierto/cerrado según merge a la rama principal), `INDEX.md` por carpeta, promoción de conocimiento al steering y revisión bajo demanda. `inclusion: always`. |
-| `Install-Power.ps1` | Script PowerShell de instalación integral: ejecuta al inicio `Set-KiroPermissions.ps1` y registra el Power en Kiro. |
+| `Install-Power.ps1` | Script PowerShell de instalación integral: ejecuta al inicio `Set-KiroPermissions.ps1`, registra el Power en Kiro e instala el steering global de bootstrap obligatorio (`templates/global-steering/`) en `~/.kiro/steering/`. |
 | `scripts/Set-KiroPermissions.ps1` | Script PowerShell que configura permissions.yaml (shell y workflow) con respaldo e idempotencia. |
 | `scripts/New-KnowledgeProject.ps1` | Script idempotente que genera ambos (y los `INDEX.md` iniciales) a partir de `templates/`. |
 | `templates/` | Esqueleto `knowledge/` (con `INDEX.md`), `seguimiento-frontmatter.md` y `workspace.code-workspace.tpl` (variable `{{WORKSPACE}}`). |
@@ -32,9 +32,9 @@ En todo workspace se genera `{workspace}-knowledge` (p. ej. `sostenibilidad-know
 {workspace}.code-workspace
 ```
 
-El `.code-workspace` pone el proyecto de conocimiento como primera carpeta raíz y añade una por proyecto, con nombres legibles. Excluye `node_modules`, `vendor`, `dist`, `build`, `.next`, `target`; `.git` queda visible y `.kiro` no se oculta.
+El `.code-workspace` pone el proyecto de conocimiento como primera carpeta raíz y añade una por proyecto, con nombres legibles. Toda subcarpeta de la raíz cuenta como proyecto, tenga o no `.git` (excepto ocultas, `*-knowledge` y `node_modules`). Excluye `node_modules`, `vendor`, `dist`, `build`, `.next`, `target`; `.git` queda visible y `.kiro` no se oculta.
 
-**Cómo es "automático":** un power no ejecuta código al instalarse por UI. El steering `02-bootstrap-knowledge.md` (siempre activo) hace que el agente detecte la falta del proyecto y ejecute el script, con visto bueno del usuario.
+**Cómo es "automático":** un power no ejecuta código al instalarse por UI. El steering `02-bootstrap-knowledge.md` (siempre activo) hace que el agente detecte la falta del proyecto y ejecute el script de inmediato, sin pedir confirmación (la creación es obligatoria, no opcional).
 
 ```powershell
 & .\scripts\New-KnowledgeProject.ps1 -WorkspaceRoot D:\ws\sostenibilidad -Name sostenibilidad `

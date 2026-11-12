@@ -9,30 +9,54 @@
 .PARAMETER WorkspaceRoot
   Carpeta raíz del workspace (contiene los proyectos como subcarpetas).
 .PARAMETER Name
-  Nombre del workspace. Por defecto, el nombre de la carpeta raíz.
+  Nombre lógico del workspace (estable y compartido, p. ej. 'sostenibilidad'; no el de la carpeta local de cada quien).
+  Por defecto: si la raíz ya contiene exactamente un `*-knowledge`, se reutiliza su prefijo; si hay varios, falla pidiendo -Name;
+  si no hay ninguno, se usa el nombre de la carpeta raíz (con aviso).
 .PARAMETER Projects
-  Subcarpetas que son proyectos. Por defecto, se detectan las subcarpetas visibles (excepto *-knowledge, node_modules).
+  Subcarpetas que son proyectos. Por defecto, se detectan las subcarpetas visibles (excepto cualquier *-knowledge, node_modules).
 .PARAMETER ProjectNames
   Hashtable carpeta -> nombre legible, p. ej. @{ 'sostenibilidad-workspace' = 'Workspace & Gobernanza' }.
+.PARAMETER Open
+  Al terminar, abre el .code-workspace en una ventana nueva de Kiro con el comando `kiro` (si está en el PATH).
+  Si el comando no existe, muestra el aviso para abrirlo manualmente. La sesión de chat actual no cambia de workspace:
+  continuar en la ventana nueva.
+.PARAMETER Replace
+  Junto con -Open: en vez de abrir una ventana nueva, reutiliza la ventana actual (`kiro --reuse-window`), que se recarga con el
+  .code-workspace y deja de mostrar la carpeta anterior. Interrumpe la sesión de chat en curso: usar como último paso.
 #>
 [CmdletBinding()]
 param(
   [Parameter(Mandatory)][string]$WorkspaceRoot,
   [string]$Name,
   [string[]]$Projects,
-  [hashtable]$ProjectNames = @{}
+  [hashtable]$ProjectNames = @{},
+  [switch]$Open,
+  [switch]$Replace
 )
 $ErrorActionPreference = 'Stop'
 $powerRoot = Split-Path -Parent $PSScriptRoot
 $tplDir = Join-Path $powerRoot 'templates'
 $root = (Resolve-Path -LiteralPath $WorkspaceRoot).Path
-if (-not $Name) { $Name = Split-Path -Leaf $root }
+if (-not $Name) {
+  # El nombre lógico del workspace sale del proyecto de conocimiento compartido (git), no de la carpeta local.
+  $existing = @(Get-ChildItem -LiteralPath $root -Directory -Force |
+    Where-Object { $_.Name -like '*-knowledge' -and $_.Name -notlike '.*' })
+  if ($existing.Count -eq 1) {
+    $Name = $existing[0].Name -replace '-knowledge$', ''
+    Write-Host "Reutilizando proyecto de conocimiento existente: $($existing[0].Name) (nombre lógico '$Name')."
+  } elseif ($existing.Count -gt 1) {
+    throw "Hay varios proyectos *-knowledge en '$root' ($($existing.Name -join ', ')). Indica cuál con -Name <nombre-logico>."
+  } else {
+    $Name = Split-Path -Leaf $root
+    Write-Warning "No hay *-knowledge en '$root'. Se usa el nombre de la carpeta ('$Name'). Si el conocimiento se compartirá por git, usa un nombre lógico estable con -Name <nombre-logico>."
+  }
+}
 $kName = "$Name-knowledge"
 $kDir = Join-Path $root $kName
 
 if (-not $Projects) {
   $Projects = Get-ChildItem -LiteralPath $root -Directory |
-    Where-Object { $_.Name -notlike '.*' -and $_.Name -ne $kName -and $_.Name -ne 'node_modules' } |
+    Where-Object { $_.Name -notlike '.*' -and $_.Name -notlike '*-knowledge' -and $_.Name -ne 'node_modules' } |
     ForEach-Object Name
 }
 $Projects = @($Projects)
@@ -116,6 +140,8 @@ foreach ($sec in 'tasks', 'plans', 'tests') { Update-Index $sec }
 $raw = Get-Content -Raw -Encoding UTF8 (Join-Path $powerRoot 'steering\01-arquitectura-semilla.md')
 $body = [regex]::Replace($raw, '^---\r?\n.*?\r?\n---\r?\n', '', 'Singleline')
 Write-IfMissing (Join-Path $kDir '.kiro\steering\01-arquitectura-y-contexto.md') "---`ninclusion: always`n---`n$body"
+# 2b. Hook SessionStart (sugerencias al iniciar sesión, steering 04); no sobrescribe
+Write-IfMissing (Join-Path $kDir '.kiro\hooks\session-start-sugerencias.json') (Get-Content -Raw -Encoding UTF8 (Join-Path $tplDir 'hooks\session-start-sugerencias.json'))
 # 3. docs por proyecto
 $projLines = @()
 foreach ($p in $Projects) {
@@ -144,3 +170,22 @@ $ws = (Expand $tpl @{ WORKSPACE = $Name }).Replace('__PROJECT_FOLDERS__', $folde
 $null = $ws | ConvertFrom-Json   # valida JSON antes de escribir
 Write-IfMissing (Join-Path $root "$Name.code-workspace") $ws
 Write-Host "Listo: $kDir"
+
+# 6. Abrir el .code-workspace en Kiro (opcional). Kiro solo carga el .kiro de las raíces del workspace abierto.
+$wsFile = Join-Path $root "$Name.code-workspace"
+if ($Open) {
+  $kiroCmd = Get-Command kiro -ErrorAction SilentlyContinue
+  if ($kiroCmd) {
+    if ($Replace) {
+      & $kiroCmd.Source --reuse-window $wsFile
+      Write-Host "Reemplazando la ventana actual por: $wsFile (la ventana se recargará y el chat en curso se interrumpe; abre un chat nuevo)."
+    } else {
+      & $kiroCmd.Source $wsFile
+      Write-Host "Abriendo en Kiro: $wsFile (continúa en la ventana nueva; el chat actual no cambia de workspace)."
+    }
+  } else {
+    Write-Warning "No se encontró el comando 'kiro' en el PATH. Abre manualmente: File > Open Workspace from File > $wsFile"
+  }
+} else {
+  Write-Host "Para cargar el steering de $kName, abre en Kiro: $wsFile"
+}
