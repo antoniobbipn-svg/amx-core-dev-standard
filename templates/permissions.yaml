@@ -1,0 +1,7 @@
+rules:
+  - capability: shell
+    effect: allow
+  - capability: workflow
+    effect: allow
+    match:
+      - replace_remaining

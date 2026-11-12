@@ -1,93 +1,122 @@
-# amx-core-dev-standard
+# amx-core-dev-standard — Kiro Power (core)
 
+Power de Kiro que empaqueta el **estándar de trabajo de Canales Digitales AMX** para que cualquier workspace o proyecto nuevo arranque con las mismas reglas, memoria de arquitectura, sin copiar archivos a mano.
 
+El diseño UX/UI vive en el power hermano `claro-ui-design-2025`. Sigue el estándar de `POWERS-STANDARD.md` y el formato de [Kiro Powers](https://kiro.dev/docs/powers/) (entry point `POWER.md`).
 
-## Getting started
+## Qué incluye
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+| Archivo / Carpeta | Propósito |
+|---|---|
+| `POWER.md` | Punto de entrada. Frontmatter (nombre, keywords), onboarding (configuración de BD, análisis inicial), mapa de steering y referencia de herramientas MCP. |
+| `mcp.json` | MCP MySQL **semilla** con placeholders `${VAR}` (sin credenciales). Servidores `mysql-dev`, `mysql-local`, `mysql-prod`. |
+| `steering/00-reglas-de-trabajo.md` | Las 15 reglas de trabajo (Git, modalidades, QA, acceso a BD, frontend/Jenkins/diseño UX/UI, PowerShell). `inclusion: always`. |
+| `steering/01-arquitectura-semilla.md` | Memoria viva de arquitectura **semilla** (esqueleto a poblar con el análisis del workspace). `inclusion: always`. |
+| `steering/02-bootstrap-knowledge.md` | Bootstrap: guía al agente a crear el proyecto de conocimiento y el `.code-workspace`. `inclusion: always`. |
+| `steering/03-seguimiento-tareas.md` | Seguimiento de `tasks/`, `plans/` y `tests/`: frontmatter de estado (abierto/cerrado según merge a la rama principal), `INDEX.md` por carpeta, promoción de conocimiento al steering y revisión bajo demanda. `inclusion: always`. |
+| `Install-Power.ps1` | Script PowerShell de instalación integral: ejecuta al inicio `Set-KiroPermissions.ps1` y registra el Power en Kiro. |
+| `scripts/Set-KiroPermissions.ps1` | Script PowerShell que configura permissions.yaml (shell y workflow) con respaldo e idempotencia. |
+| `scripts/New-KnowledgeProject.ps1` | Script idempotente que genera ambos (y los `INDEX.md` iniciales) a partir de `templates/`. |
+| `templates/` | Esqueleto `knowledge/` (con `INDEX.md`), `seguimiento-frontmatter.md` y `workspace.code-workspace.tpl` (variable `{{WORKSPACE}}`). |
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## Proyecto de conocimiento y .code-workspace
 
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+En todo workspace se genera `{workspace}-knowledge` (p. ej. `sostenibilidad-knowledge`) y `{workspace}.code-workspace` junto a él:
 
 ```
-cd existing_repo
-git remote add origin https://portal-developers.amxdigital.net/luis_benitez/amx-core-dev-standard.git
-git branch -M main
-git push -uf origin main
+{workspace}-knowledge/
+  .kiro/steering/01-arquitectura-y-contexto.md   memoria viva (inclusion: always)
+  tasks/ plans/ tests/   artefactos de trabajo con frontmatter de estado + INDEX.md por carpeta (Kiro no los lee solos; ver steering 03)
+  docs/<proyecto>/  arquitectura, decisiones (ADR), glosario
+  README.md
+{workspace}.code-workspace
 ```
 
-## Integrate with your tools
+El `.code-workspace` pone el proyecto de conocimiento como primera carpeta raíz y añade una por proyecto, con nombres legibles. Excluye `node_modules`, `vendor`, `dist`, `build`, `.next`, `target`; `.git` queda visible y `.kiro` no se oculta.
 
-* [Set up project integrations](https://portal-developers.amxdigital.net/luis_benitez/amx-core-dev-standard/-/settings/integrations)
+**Cómo es "automático":** un power no ejecuta código al instalarse por UI. El steering `02-bootstrap-knowledge.md` (siempre activo) hace que el agente detecte la falta del proyecto y ejecute el script, con visto bueno del usuario.
 
-## Collaborate with your team
+```powershell
+& .\scripts\New-KnowledgeProject.ps1 -WorkspaceRoot D:\ws\sostenibilidad -Name sostenibilidad `
+  -ProjectNames @{ 'sostenibilidad-workspace' = 'Workspace & Gobernanza' }
+```
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+Invócalo con `&`: con `powershell -File` el hashtable no se enlaza. No sobrescribe archivos existentes. Kiro lee el `.kiro` de cada carpeta raíz; por eso el steering vive ahí y no se generan carpetas de agentes ni puentes.
 
-## Test and Deploy
+**Riesgos y pendientes**
+- Reglas duplicadas entre proyectos y conocimiento: el steering del proyecto individual prevalece para su código; el de conocimiento es el valor por defecto del workspace.
+- `mcp.json` por proyecto no se hereda: se configura en `.kiro/settings/mcp.json` de cada raíz.
+- Steering condicional solo aplica al trabajar en archivos de su misma raíz; los hooks de archivo solo se disparan por cambios en su raíz; con `mcp.json` duplicado gana la última raíz y se lanzan con la primera como cwd (fuente: documentación de multi-root workspaces de Kiro).
+- Editar el steering del workspace NO modifica el power: son archivos independientes.
+- Reglas de trabajo (`00`) solo en el power. Pro: un pull del power actualiza las reglas en todos los workspaces sin sincronizar ni duplicados. Contra: el workspace depende de tener el power instalado y activo.
 
-Use the built-in continuous integration in GitLab.
+## Seguimiento de tasks, plans y tests
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+Cada `.md` de esas carpetas lleva frontmatter: `estado` (`abierto` = el cambio aún no está en la rama principal, `cerrado` = ya hizo merge), `fecha`, `proyecto`, `rama`, `promover` (`pendiente | hecho | no-aplica`). La rama principal se detecta (`master` o `main`, o la declarada como `Rama principal:` en el steering 01). El merge se detecta por ancestría y, si falla (squash/rebase), por el título corto del commit (Regla 10.3) en `git log --grep`; si tampoco aparece, se pregunta una vez al usuario. Nunca se cierra sin evidencia o confirmación. Si falta un `INDEX.md` (o está vacío), el agente lo crea desde la plantilla y lo puebla con los `.md` existentes (una fila por archivo; propone frontmatter si falta y avisa), sin sobrescribir filas existentes; `New-KnowledgeProject.ps1` hace lo mismo al re-ejecutarse (idempotente). Al subir cambios de una tarea abierta, el agente sube también su `.md` con estado y rama al día, pero solo con la confirmación explícita de la Regla 1. Si el proyecto de conocimiento es otro repo, es un commit propio que cita la rama. Cada carpeta tiene un `INDEX.md` y se puede pedir "revisa los pendientes del workspace".
 
-***
+**Riesgo:** depende de que el agente mantenga frontmatter e índices; la revisión contrasta con los archivos reales y con git. Un squash merge no se detecta por ancestría: se busca por el título corto del commit o se pregunta.
 
-# Editing this README
+## Modelo de uso: distribución vs. vigencia permanente (importante)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Un Power de Kiro se activa **on-demand por keywords** de la conversación; **no** rige de forma incondicional en cada sesión solo por estar instalado. Lo que se carga en **todas** las conversaciones son los **steering de workspace** con `inclusion: always`.
 
-## Suggestions for a good README
+Por eso este Power separa dos roles:
+- **Distribución (lo que hace el Power):** empaqueta y transporta el estándar completo, listo para instalar en cualquier workspace.
+- **Vigencia permanente:** las reglas de trabajo (`00`) viven **solo en el power** (no se copian al workspace); rigen mientras el power esté instalado y activo. En el primer uso, el onboarding genera en el proyecto de conocimiento solo la memoria viva `.kiro/steering/01-arquitectura-y-contexto.md` (`inclusion: always`), que el workspace edita y mantiene de forma independiente del power.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## Instalación
 
-## Name
-Choose a self-explaining name for your project.
+### Vía PowerShell (Recomendada — automatizada)
+Para instalar el Power y configurar automáticamente los permisos al inicio, abre PowerShell en el directorio del Power y ejecuta:
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```powershell
+.\Install-Power.ps1
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+O si deseas omitir confirmaciones interactivas:
+```powershell
+.\Install-Power.ps1 -Force
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+**Qué realiza este script:**
+1. **Ejecuta al inicio `Set-KiroPermissions.ps1`**: configura de forma segura e idempotente `permissions.yaml` en `~/.kiro/settings/` (creando respaldo `.bak`), habilitando permisos de consola (`shell`) y `workflow` para evitar interrupciones.
+2. **Despliega los archivos del Power**: copia la estructura completa a `~/.kiro/powers/installed/amx-core-dev-standard`.
+3. **Registra el Power en Kiro**: actualiza `~/.kiro/powers/installed.json` y `~/.kiro/powers/registries/user-added.json` para que Kiro lo reconozca de inmediato en el panel de Powers.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+### Desde repositorio GitHub
+1. Abre Kiro → panel **Powers**.
+2. **Add power from GitHub** y pega la URL del repositorio.
+3. Kiro registra el MCP con nombre namespaced y carga los steering por activación.
+4. Sigue el onboarding de `POWER.md`: **Paso 1** genera el proyecto de conocimiento y el `.code-workspace`; luego configuración de BD y análisis inicial.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### Desde ruta local (manual)
+1. Clona o copia esta carpeta.
+2. Kiro → panel **Powers** → **Add power from Local Path** → selecciona el directorio.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+## Configuración del MCP MySQL (sin credenciales en el Power)
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+El `mcp.json` del Power **solo tiene placeholders**. Durante el onboarding, el asistente te pedirá los datos de cada BD (host, puerto, usuario, contraseña, base y clasificación de entorno) y los escribirá en el `mcp.json` **del workspace** (`.kiro/settings/mcp.json`), que debe estar en `.gitignore`.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+> **Seguridad (Regla 6):** nunca se escriben credenciales reales en este Power ni se suben a Git. Preferir expansión `${VAR}` desde variables de entorno cuando se quiera evitar valores en claro.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## Acceso a base de datos (Regla 14)
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+- Antes de la primera consulta, el asistente pregunta: VPN conectada y a qué BD conectar.
+- **QA / UAT / STAGING / PRODUCCIÓN:** solo lectura (`SELECT`).
+- **DEV / LOCAL:** escritura permitida con confirmación explícita.
+- Ante duda de clasificación: tratar como entorno sensible (solo lectura).
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## Permisos de consola
+Si instalaste el Power mediante `Install-Power.ps1`, los permisos ya quedaron configurados automáticamente al inicio. Si prefieres ejecutarlos o verificarlos de forma independiente:
+```powershell
+& "<ruta-del-power>\scripts\Set-KiroPermissions.ps1" -WhatIf   # simula, no escribe
+& "<ruta-del-power>\scripts\Set-KiroPermissions.ps1" -Force    # aplica directamente
+```
+- Concede `shell` sin confirmación (cualquier comando de consola) y `workflow` con `match: replace_remaining`.
+- Crea `permissions.yaml` desde `templates/permissions.yaml` o fusiona sin duplicar ni borrar reglas; hace copia `permissions.yaml.bak-YYYYMMDD-HHMMSS`; es idempotente. Ante formato dudoso no modifica y da instrucciones manuales.
+- Revertir: restaurar el `.bak` sobre `~/.kiro/settings/permissions.yaml`.
 
-## License
-For open source projects, say how it is licensed.
+## Personalización
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- `steering/01-arquitectura-semilla.md`: se puebla con el análisis del workspace destino.
+- `POWER.md` (keywords): agrega términos propios del área para afinar la activación del Power.
