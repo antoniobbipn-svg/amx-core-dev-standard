@@ -293,7 +293,7 @@ Según la BD elegida:
 - **DESARROLLO (DEV) / LOCAL:** se permiten operaciones de escritura (migraciones, sincronizaciones, correcciones de datos, etc.), pero **siempre bajo la Regla 2**: confirmación explícita del usuario en el chat antes de ejecutar cualquier operación que modifique datos o estructura.
 - Ante **duda sobre la clasificación** de una BD, tratarla por defecto como entorno **sensible (solo lectura)** hasta que el usuario confirme lo contrario.
 
-## 15. Estándares de Frontend (Recursos Locales, Jenkins y UX/UI)
+## 15. Estándares de Frontend (Recursos Locales y Jenkins)
 
 ### 15.1 Recursos 100% locales — Prohibición de CDN
 - **Proyectos de front NUEVOS (obligatorio):** todo recurso consumido por el cliente (CSS, JS, librerías, fuentes, íconos, imágenes) debe estar **descargado y disponible localmente** dentro del proyecto (ej. carpeta `public/` o equivalente servida por el servidor estático). Queda **PROHIBIDO** cargar recursos vía **CDN** o cualquier enlace remoto (`<link>`/`<script>`/`@import` a dominios externos, Google Fonts CDN, etc.).
@@ -304,9 +304,3 @@ Según la BD elegida:
   - Declarar dependencias/devDependencies reales del build; mantener el lockfile (`package-lock.json`) versionado.
   - Patrón de referencia validado por Infraestructura: un front estático con build local (ej. `node build.js`), estilos compilados localmente y recursos servidos desde `public/`.
 - **Proyectos EXISTENTES (no obligatorio):** se **puede sugerir** incorporar `package.json` si no lo tienen, sin obligar.
-
-### 15.3 Estándar UX/UI: Claro Atlas
-- El estándar oficial de diseño UX/UI es **Claro Atlas**, distribuido por el power **claro-ui-design-2025** (contrato normativo en su steering `01-claro-atlas-contrato.md`, maqueta viva `assets/claro-atlas.html` y assets locales `color-icons/`, `font-icons/`, `fonts/`). Ese power es autocontenido y compartible entre áreas/proyectos.
-- **Proyectos de front NUEVOS (obligatorio):** se debe emplear Claro Atlas siguiendo su md (componentes canónicos, tokens, iconografía local, CSS nativo, gobernanza ante desviaciones). Los **assets del Atlas se copian al proyecto** (a la carpeta local servida, ej. `public/`) y se consumen localmente, nunca de forma remota (coherente con 15.1).
-- **Proyectos EXISTENTES (no obligatorio):** si se detecta que la interfaz **no respeta** el estándar, el asistente **puede sugerir** un rediseño alineado a Claro Atlas, pero **no es obligatorio**.
-- Al trabajar bajo Claro Atlas, el md del estándar es la **fuente de verdad de diseño**; sus reglas de gobernanza (no introducir estilos/colores/íconos fuera del catálogo sin confirmación del usuario) deben respetarse.

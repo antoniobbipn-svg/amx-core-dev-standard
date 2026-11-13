@@ -1,7 +1,7 @@
 ---
 name: amx-core-dev-standard
 displayName: AMX Core · Dev Standard
-description: Estándar de trabajo reutilizable para proyectos de Canales Digitales AMX. Empaqueta las reglas de trabajo (Git, modalidades, QA, acceso a BD, frontend), el steering semilla de arquitectura, la referencia al power de diseño claro-ui-design-2025 y un MCP MySQL semilla con placeholders. Al activarse por primera vez, guía la configuración de la conexión a base(s) de datos y propone el análisis inicial del workspace.
+description: Estándar de trabajo reutilizable para proyectos de Canales Digitales AMX. Empaqueta las reglas de trabajo (Git, modalidades, QA, acceso a BD, frontend), el steering semilla de arquitectura y un MCP MySQL semilla con placeholders. Al activarse por primera vez, guía la configuración de la conexión a base(s) de datos y propone el análisis inicial del workspace.
 author: Canales Digitales AMX
 keywords:
   - canales digitales
@@ -26,11 +26,12 @@ Este Power empaqueta el estándar de trabajo de **Canales Digitales AMX** para q
 
 | Componente | Propósito |
 |---|---|
-| `steering/00-reglas-de-trabajo.md` | Reglas de trabajo (Git, aprobación de planes, modalidades, QA, acceso a BD vía MCP, frontend/Jenkins/diseño UX/UI, PowerShell). **Siempre activo.** |
+| `steering/00-reglas-de-trabajo.md` | Reglas de trabajo (Git, aprobación de planes, modalidades, QA, acceso a BD vía MCP, frontend/Jenkins, PowerShell). **Siempre activo.** |
 | `steering/01-arquitectura-semilla.md` | Memoria viva de arquitectura **semilla** (esqueleto a poblar con el análisis del workspace). **Siempre activo.** |
 | `steering/02-bootstrap-knowledge.md` | Guía al agente a crear `{workspace}-knowledge` y `{workspace}.code-workspace`. **Siempre activo.** |
 | `steering/03-seguimiento-tareas.md` | Seguimiento de `tasks/`, `plans/`, `tests/`: frontmatter de estado (merge a la rama principal), `INDEX.md`, promoción al steering y revisión bajo demanda. **Siempre activo.** |
 | `Install-Power.ps1` | Script instalador vía PowerShell: ejecuta al inicio `Set-KiroPermissions.ps1`, registra el Power en Kiro e instala el steering global de bootstrap obligatorio (`templates/global-steering/`) en `~/.kiro/steering/`. |
+| `scripts/Get-SessionMenu.ps1` + `templates/menu.json` + `templates/hooks/session-start-sugerencias.json` | Menú rápido de inicio de sesión. El hook `SessionStart` (tipo `command`, sin costo de modelo) ejecuta el script, que hace el chequeo de solo lectura (arquitectura, MCP, seguimiento, permisos, Git) y arma el menú desde `menu.json` (editable). Requiere que el power esté instalado con `Install-Power.ps1` en `~/.kiro/powers/installed`; si no, el hook no hace nada y el agente ejecuta el script. |
 | `scripts/Set-KiroPermissions.ps1` | Script PowerShell que configura permissions.yaml (shell y workflow) con respaldo e idempotencia. |
 | `scripts/New-KnowledgeProject.ps1` + `templates/` | Script PowerShell idempotente y plantillas (esqueleto de conocimiento con `INDEX.md`, frontmatter de seguimiento y `.code-workspace`). |
 | `templates/mcp.template.json` | MCP MySQL **semilla** con placeholders `${VAR}` (sin credenciales). Un servidor por entorno: dev, local, prod. Solo se siembra en el workspace (`.kiro/settings/mcp.json`); el power NO trae `mcp.json` en su raíz para que Kiro no lo registre globalmente. |
@@ -57,8 +58,8 @@ Es **obligatorio, no opcional** (Regla 2.2): no preguntes al usuario si desea cr
 Toda subcarpeta de la raíz del workspace se trata como proyecto, tenga o no `.git` (excepto las ocultas, `{workspace}-knowledge` y `node_modules`). El `.code-workspace` declara el proyecto de conocimiento como **primera** carpeta raíz y una carpeta por proyecto con nombre legible. Excluye `node_modules`, `vendor`, `dist`, `build`, `.next` y `target`; `.git` se mantiene visible y `.kiro` no se oculta. Kiro lee el `.kiro` de cada raíz (steering, specs, hooks, mcp.json). Las reglas de trabajo (00) viven solo en el Power: pro, un pull del Power las actualiza en todos los workspaces sin duplicados; contra, el workspace depende de tener el Power instalado y activo. Editar el steering del workspace no modifica el Power. Recomienda al usuario un `.gitignore` que proteja `.env`, credenciales y `.kiro/settings/mcp.json`. Detalle en `steering/02-bootstrap-knowledge.md`.
 **Flujo de Onboarding secuencial (Turno por turno):**
 1. **Turno 1 (Workspace y Permisos):** El bootstrap ejecuta `New-KnowledgeProject.ps1 -NoOpen` para generar el proyecto de conocimiento y el archivo `.code-workspace`. Informa lo creado y presenta **única y exclusivamente** la consulta de permisos de consola (`permissions.yaml`), esperando la confirmación del usuario sin saturar con otras preguntas.
-2. **Turno 2 (Base de Datos vía MCP):** Si el usuario autoriza permisos, ejecuta `Set-KiroPermissions.ps1 -Force`. Luego consulta **únicamente** si desea configurar la conexión a bases de datos en `.kiro/settings/mcp.json`.
-3. **Turno 3 (Reapertura de ventana):** Tras resolver lo de BD, solicita autorización para recargar la ventana sobre el nuevo `.code-workspace` (`kiro --reuse-window`).
+2. **Turno 2 (Base de Datos vía MCP):** Si el usuario autoriza permisos (o si `Get-SessionMenu.ps1` ya los reporta `configurados`, caso en el que el Turno 1 omite la pregunta de permisos), ejecuta `Set-KiroPermissions.ps1 -Force`. Luego consulta **únicamente** si desea configurar la conexión a bases de datos en `.kiro/settings/mcp.json`.
+3. **Turno 3 (Reapertura de ventana):** Solo si el workspace multi-raíz no está ya abierto (línea `Ventana` de `Get-SessionMenu.ps1`). Tras resolver lo de BD, solicita autorización para recargar la ventana sobre el nuevo `.code-workspace` (`kiro --reuse-window`).
 4. **Turno 4 (Sesión en nuevo workspace):** Ya en la nueva ventana, propone versionar el conocimiento con Git (`master`), sugiere el análisis inicial del workspace y confirma la modalidad de trabajo. Detalle en `steering/02-bootstrap-knowledge.md`.
 > Si ya existe, **omite este paso**.
 ### Paso 2: Configurar el acceso a base(s) de datos (MCP MySQL semilla)
@@ -86,7 +87,7 @@ Si el steering de arquitectura sigue como **semilla** (secciones vacías, sin an
 
 ### Paso 4: Frontend nuevo (si aplica)
 
-Si el trabajo implica crear un front nuevo, aplica la **Regla 15**: recursos 100% locales (sin CDN), `package.json` para los filtros de seguridad de Jenkins, y el sistema de diseño Claro Atlas, distribuido por el power **claro-ui-design-2025** (instálalo aparte), copiando sus assets al proyecto y consumiéndolos localmente.
+Si el trabajo implica crear un front nuevo, aplica la **Regla 15**: recursos 100% locales (sin CDN) y `package.json` para los filtros de seguridad de Jenkins.
 
 ### Paso 5: Permisos de consola
 Los permisos de consola se gestionan nativamente mediante el sistema de aprobaciones de Kiro (`Always allow` en la categoría `Shell`). Si el usuario desea configurar las reglas de forma persistente en archivo (`~/.kiro/settings/permissions.yaml`), puede ejecutar manualmente `Set-KiroPermissions.ps1 -Force`. Detalle en `steering/02-bootstrap-knowledge.md`.
@@ -99,7 +100,6 @@ Los permisos de consola se gestionan nativamente mediante el sistema de aprobaci
 | Workspace sin `{workspace}-knowledge` o sin `.code-workspace` | `steering/02-bootstrap-knowledge.md` |
 | Iniciar/cerrar una tarea, plan o doc QA; "revisa los pendientes del workspace" | `steering/03-seguimiento-tareas.md` |
 | Contexto de arquitectura, servicios, BDs, gotchas del workspace | `steering/01-arquitectura-semilla.md` |
-| Crear o rediseñar interfaces/pantallas | Power `claro-ui-design-2025` (steering `01-claro-atlas-contrato.md`) |
 
 # Referencia de herramientas MCP (MySQL)
 

@@ -1,0 +1,80 @@
+{
+  "saludo": "Hola, ¿en qué trabajaremos hoy?",
+  "grupos": {
+    "base": "",
+    "sugerencias": "Sugerencias para este workspace:"
+  },
+  "items": [
+    {
+      "id": "modalidad",
+      "grupo": "base",
+      "condicion": "siempre",
+      "texto": "Trabajar en una modalidad: Evolución, Mantenimiento, Migración, Nuevo o Dudas e investigación",
+      "accion": "Aplica la Regla 10.1: pregunta cuál de las 5 modalidades. Si es MANTENIMIENTO, pide de una vez folio, título y descripción principal. Si es DUDAS E INVESTIGACIÓN no se sube nada a Git."
+    },
+    {
+      "id": "mcp",
+      "grupo": "base",
+      "condicion": "siempre",
+      "texto": "Configurar una conexión MCP / base de datos",
+      "notas": { "mcpPendiente": "pendiente: no hay conexiones activas" },
+      "accion": "Sigue el Paso 2 de POWER.md: pregunta cuántas BD y su entorno (DEV/LOCAL/QA/UAT/STAGING/PROD) y pide host, puerto, usuario, contraseña y base. Escribe solo en {workspace}-knowledge/.kiro/settings/mcp.json, un servidor por BD. Nunca muestres contraseñas. Aplica la Regla 14 (VPN y solo lectura fuera de DEV/LOCAL)."
+    },
+    {
+      "id": "docs",
+      "grupo": "base",
+      "condicion": "siempre",
+      "texto": "Documentación (arquitectura, decisiones, diagramas)",
+      "accion": "Pregunta qué documentar: arquitectura, ADR en docs/<proyecto>/decisiones, glosario o diagramas. Todo diagrama va en Mermaid (Regla 11). Lo estable se promueve al steering de arquitectura (Regla 3); lo voluminoso va a docs/ o tasks/."
+    },
+    {
+      "id": "pruebas",
+      "grupo": "base",
+      "condicion": "siempre",
+      "texto": "Pruebas y documento QA",
+      "accion": "Aplica la Regla 12: tests locales ejecutables solo a nivel de servicios (nunca UI/E2E de navegador) y documento QA en tests/ con curls de validación para Infraestructura. Pregunta el proyecto y la funcionalidad a probar."
+    },
+    {
+      "id": "seguridad",
+      "grupo": "base",
+      "condicion": "siempre",
+      "texto": "Análisis de seguridad (activa amx-security-dev-standard)",
+      "accion": "Activa el power amx-security-dev-standard (kiro_powers, action activate) y propón el análisis según sus reglas. Si no puedes activarlo, indica que el power no está instalado y que debe instalarse."
+    },
+    {
+      "id": "claro-atlas",
+      "grupo": "base",
+      "condicion": "siempre",
+      "texto": "Rediseño de pantalla con Claro Atlas (activa claro-ui-design-2025)",
+      "accion": "Activa el power claro-ui-design-2025 (kiro_powers, action activate), carga su steering 01-claro-atlas-contrato y úsalo como base del plan de la pantalla. Aplica también la Regla 15 del core (recursos 100% locales sin CDN y package.json para Jenkins). Si no puedes activarlo, indica que el power no está instalado y que debe instalarse."
+    },
+    {
+      "id": "analisis",
+      "grupo": "sugerencias",
+      "condicion": "arquitecturaSemilla",
+      "texto": "Análisis inicial del workspace (el steering de arquitectura sigue como semilla)",
+      "accion": "Aplica la Regla 11.2: propón un análisis completo del workspace (librerías, microservicios, frontends) y, con el visto bueno del usuario, documéntalo en el steering de arquitectura con diagramas Mermaid (E-R primero)."
+    },
+    {
+      "id": "seguimiento",
+      "grupo": "sugerencias",
+      "condicion": "seguimientoPendiente",
+      "texto": "Revisar pendientes ({abiertas} abiertos, {promover} con conocimiento por promover)",
+      "accion": "Lee tasks/INDEX.md, plans/INDEX.md y tests/INDEX.md y resume los archivos con estado abierto o promover pendiente (steering 03). Abre un archivo solo si hace falta."
+    },
+    {
+      "id": "permisos",
+      "grupo": "sugerencias",
+      "condicion": "permisosPendientes",
+      "texto": "Habilitar ejecución continua de consola (permisos)",
+      "accion": "Esta opción solo aparece si permissions.yaml NO permite shell y workflow (replace_remaining). Presenta el bloque de permisos del Turno 1 de 00-amx-bootstrap-obligatorio. Solo si el usuario acepta, ejecuta Set-KiroPermissions.ps1 -Force; si el script no puede fusionar el archivo, aplica las reglas con PowerShell conservando las demás claves (p. ej. policies) y el respaldo .bak."
+    },
+    {
+      "id": "git",
+      "grupo": "sugerencias",
+      "condicion": "knowledgeSinGit",
+      "texto": "Versionar {workspace}-knowledge en Git",
+      "accion": "Aplica la Regla 3.1: el usuario crea el repo vacío y entrega la URL; tras su confirmación explícita (Regla 1) haz el commit inicial y el push a master (Regla 1.1)."
+    }
+  ]
+}

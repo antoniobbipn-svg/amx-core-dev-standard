@@ -1,29 +1,36 @@
 ---
 inclusion: always
 ---
-# Inicio de sesión: chequeo y sugerencias
-Al primer mensaje de cada sesión nueva (o cuando el hook `SessionStart` te lo indique), antes de atender la petición, ejecuta en este orden y sin pedir confirmación (Regla 2.2):
+# Inicio de sesión: chequeo y menú rápido
+Al primer mensaje de cada sesión nueva, antes de atender la petición, ejecuta en este orden y sin pedir confirmación (Regla 2.2):
 
 0. **Bootstrap inicial del workspace** (`02-bootstrap-knowledge.md`):
-   - Si falta `{workspace}-knowledge/` (con su `.kiro` y hook) o `{workspace}.code-workspace`:
+   - Si falta `{workspace}-knowledge/` (con su `.kiro`) o `{workspace}.code-workspace`:
      Aplica estrictamente el **Flujo de Onboarding Inicial secuencial** de `00-amx-bootstrap-obligatorio.md` (Turno 1: Ejecutar `New-KnowledgeProject.ps1 -NoOpen` e informar únicamente la pregunta de permisos de consola). Queda estrictamente prohibido emitir el chequeo general de inicio o solicitar reapertura antes de resolver el onboarding paso a paso.
-   - Si todo ya existe (el workspace ya fue reabierto y está configurado), omite el paso 0 y procede con el chequeo de solo lectura (paso 1).
+   - Antes de preguntar por permisos, ejecuta `Get-SessionMenu.ps1` y lee `Permisos de consola`: si `permissions.yaml` ya permite `shell` y `workflow` (`replace_remaining`), NO ofrezcas modificarlo.
+   - Antes de ofrecer recargar la ventana, lee `Ventana`: si el workspace multi-raíz ya está abierto (o `{workspace}-knowledge` ya es carpeta raíz), NO ofrezcas recargar ni reabrir.
+   - Si todo ya existe (el workspace ya fue reabierto y está configurado), omite el paso 0 y procede con el menú (paso 1).
 
-1. Un chequeo **breve y de solo lectura** (secciones siguientes) y responde con sugerencias. Salvo el paso 0, no ejecutes cambios, no preguntes antes de revisar y no repitas el chequeo en mensajes posteriores. Si el usuario ya pidió algo concreto, atiéndelo y añade las sugerencias en un bloque corto al final.
+1. **Menú rápido de inicio** (solo lectura, una sola vez por sesión):
+   - **Con hook:** el hook `SessionStart` del proyecto de conocimiento ejecuta `scripts/Get-SessionMenu.ps1` (sin costo de modelo) y deja en tu contexto un bloque que empieza con `[AMX-SESSION-MENU`. Úsalo tal cual: **no releas** `mcp.json`, los `INDEX.md` ni `permissions.yaml`, porque el chequeo ya se hizo.
+   - **Sin hook** (carpeta abierta sin el proyecto de conocimiento como raíz, o power no instalado en `~/.kiro/powers/installed`): no hagas el chequeo leyendo archivos uno por uno. Ejecuta una sola vez `& <ruta-del-power>\scripts\Get-SessionMenu.ps1` (con `-ExecutionPolicy Bypass` si la política lo bloquea) y usa su salida igual que la del hook.
+   - **Cómo presentarlo** (lo indica el propio bloque):
+     - Si el primer mensaje del usuario es un saludo o no trae una petición concreta, responde **solo** con el bloque `MENÚ`, tal cual.
+     - Si trae una petición concreta, atiéndela (aplicando la Regla 10.1 si la modalidad no es clara) y cierra con una línea: *Escribe "menú" para ver las opciones rápidas.*
+     - Cuando el usuario elija un número, ejecuta la acción correspondiente de la sección `ACCIONES` (no la muestres). Si escribe "menú", vuelve a mostrar el bloque.
+   - No repitas el menú en mensajes posteriores salvo que el usuario lo pida.
 
-## Qué revisar (solo lo necesario, sin leer archivos grandes)
-1. **Steering de arquitectura** (`.kiro/steering/01-arquitectura-y-contexto.md`): si sigue como semilla (`Rama principal: <master|main>` o secciones "Pendiente"), sugiere el análisis inicial del workspace (Regla 11.2).
-2. **MCP centralizado** (`{workspace}-knowledge/.kiro/settings/mcp.json`; nunca muestres contraseñas):
-   - Sin servidores o con placeholders `${MYSQL_*}` sin resolver: ofrece configurar la conexión.
-   - Con servidores ya configurados: no los repitas; indica solo qué ambientes faltan (DEV, LOCAL, QA, UAT, STAGING, PROD) y cuáles están `disabled`.
-3. **Seguimiento**: lee solo `tasks/INDEX.md`, `plans/INDEX.md` y `tests/INDEX.md`. Menciona tareas `abierto` y conocimiento con `promover: pendiente` (ver `03-seguimiento-tareas.md`).
-4. **Hook y permisos de consola**:
-   - Si falta `.kiro/hooks/session-start-sugerencias.json` en el proyecto de conocimiento, créalo desde `templates/hooks/` sin preguntar (forma parte del bootstrap).
-   - Revisa si `~/.kiro/settings/permissions.yaml` existe y contiene `shell: allow`. Si falta, incluye en el reporte de inicio:
-     *"• Permisos de consola (pendiente): Kiro te pedirá autorización ('Allow') en cada comando. Si deseas permitir la ejecución fluida y autónoma del agente en tareas de desarrollo (manteniendo siempre protegidos commits, push y BD), puedo ejecutar `Set-KiroPermissions.ps1` (Kiro te solicitará el botón 'Allow' para aprobarlo). ¿Deseas que lo configure?"*
+## Qué calcula el script (referencia)
+`Get-SessionMenu.ps1` es de solo lectura y nunca imprime credenciales. Calcula:
+1. **Arquitectura:** semilla si `01-arquitectura-y-contexto.md` conserva `<master|main>` o secciones "Pendiente" → sugiere el análisis inicial (Regla 11.2).
+2. **MCP centralizado** (`{workspace}-knowledge/.kiro/settings/mcp.json`): servidores activos, sin configurar (placeholders `${...}`) y desactivados.
+3. **Seguimiento:** filas `abierto` y `promover: pendiente` de `tasks/`, `plans/` y `tests/` (`03-seguimiento-tareas.md`).
+4. **Permisos de consola** (`~/.kiro/settings/permissions.yaml`, regla `capability: shell` con `effect: allow`).
+5. **Git:** si `{workspace}-knowledge` está versionado (Regla 3.1).
 
-## Cómo responder
-- Máximo ~10 líneas, en español, con viñetas.
-- Primero lo que **falta**; si todo está al día, dilo en una línea.
-- Cierra con lo que se puede hacer: mantenimiento, evolución, análisis del workspace, configurar MCP/ambientes, documentar o revisar tareas abiertas.
-- Termina preguntando por dónde quiere empezar el usuario.
+El menú se define en `templates/menu.json` del power: opciones base (modalidad, MCP, documentación, pruebas, seguridad, Claro Atlas) y sugerencias condicionales según el estado anterior. Para agregar o cambiar opciones se edita ese archivo, no el script.
+
+## Hook gestionado por el power
+- `.kiro/hooks/session-start-sugerencias.json` en el proyecto de conocimiento es del power, no del usuario. Es un hook `command` mínimo que invoca el script instalado en `~/.kiro/powers/installed/amx-core-dev-standard`; si el power no está instalado, no hace nada.
+- Si falta, o su contenido difiere de `templates/hooks/session-start-sugerencias.json` del power, créalo o sobrescríbelo con la plantilla sin preguntar. Lo más simple: ejecuta `New-KnowledgeProject.ps1 -NoOpen`, que lo sincroniza.
+- Nunca modifiques `01-arquitectura-y-contexto.md`, `mcp.json`, `tasks/`, `plans/`, `tests/` ni `docs/`: son del usuario.

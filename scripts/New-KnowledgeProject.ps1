@@ -2,7 +2,9 @@
 .SYNOPSIS
   Genera {workspace}-knowledge y {workspace}.code-workspace en la raíz de un workspace.
 .DESCRIPTION
-  Idempotente: no sobrescribe archivos existentes. Usa las plantillas del power.
+  Idempotente: no sobrescribe contenido del usuario existente. Usa las plantillas del power.
+  Excepción: los archivos gestionados por el power (hook session-start-sugerencias.json) se sincronizan
+  (se actualizan si difieren de la plantilla) para propagar las actualizaciones del power.
   Crea también tasks/INDEX.md, plans/INDEX.md y tests/INDEX.md (seguimiento, steering 03).
   Si el INDEX.md falta o está vacío, lo crea; y en toda ejecución agrega una fila por cada .md existente de la carpeta
   que aún no tenga fila (sin tocar filas ni otros archivos). Los .md sin frontmatter se listan como abierto/pendiente y se avisa.
@@ -64,6 +66,20 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 function Write-IfMissing([string]$Path, [string]$Content) {
   if (Test-Path -LiteralPath $Path) { Write-Host "Existe, se omite: $Path"; return }
+  New-Item -ItemType Directory -Force (Split-Path -Parent $Path) | Out-Null
+  [IO.File]::WriteAllText($Path, $Content, $utf8)
+  Write-Host "Creado: $Path"
+}
+# Archivos gestionados por el power (p. ej. hooks): se crean si faltan y se SOBRESCRIBEN si difieren de la plantilla,
+# para que una actualización del power se propague. Nunca usar para contenido del usuario.
+function Sync-Managed([string]$Path, [string]$Content) {
+  if (Test-Path -LiteralPath $Path) {
+    $current = [IO.File]::ReadAllText($Path, $utf8)
+    if ($current -eq $Content) { Write-Host "Al día: $Path"; return }
+    [IO.File]::WriteAllText($Path, $Content, $utf8)
+    Write-Host "Actualizado desde el power: $Path"
+    return
+  }
   New-Item -ItemType Directory -Force (Split-Path -Parent $Path) | Out-Null
   [IO.File]::WriteAllText($Path, $Content, $utf8)
   Write-Host "Creado: $Path"
@@ -140,8 +156,8 @@ foreach ($sec in 'tasks', 'plans', 'tests') { Update-Index $sec }
 $raw = Get-Content -Raw -Encoding UTF8 (Join-Path $powerRoot 'steering\01-arquitectura-semilla.md')
 $body = [regex]::Replace($raw, '^---\r?\n.*?\r?\n---\r?\n', '', 'Singleline')
 Write-IfMissing (Join-Path $kDir '.kiro\steering\01-arquitectura-y-contexto.md') "---`ninclusion: always`n---`n$body"
-# 2b. Hook SessionStart (sugerencias al iniciar sesión, steering 04); no sobrescribe
-Write-IfMissing (Join-Path $kDir '.kiro\hooks\session-start-sugerencias.json') (Get-Content -Raw -Encoding UTF8 (Join-Path $tplDir 'hooks\session-start-sugerencias.json'))
+# 2b. Hook SessionStart (sugerencias al iniciar sesión, steering 04): gestionado por el power, se sincroniza en cada ejecución
+Sync-Managed (Join-Path $kDir '.kiro\hooks\session-start-sugerencias.json') (Get-Content -Raw -Encoding UTF8 (Join-Path $tplDir 'hooks\session-start-sugerencias.json'))
 # 2c. MCP semilla SOLO a nivel workspace (.kiro/settings/mcp.json); nunca global. No sobrescribe.
 Write-IfMissing (Join-Path $kDir '.kiro\settings\mcp.json') (Get-Content -Raw -Encoding UTF8 (Join-Path $tplDir 'mcp.template.json'))
 # 2d. .gitignore del proyecto de conocimiento: la config MCP no se versiona; no sobrescribe

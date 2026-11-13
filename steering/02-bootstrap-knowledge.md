@@ -5,7 +5,9 @@ inclusion: always
 Un power no ejecuta código al instalarse. Esta guía hace que el agente cree el proyecto de conocimiento y configure los permisos al detectar que falta.
 
 ## Detección
-Al iniciar en un workspace, determina `{workspace}` (nombre de la carpeta raíz que contiene los proyectos). Esto es **obligatorio y 100% automático** (Regla 2.2): no preguntes al usuario si desea crearlo ni esperes su visto bueno. **No evalúes si el workspace es apropiado ni de qué tipo es**: se ejecuta siempre, en la primera respuesta de la sesión, antes de atender cualquier otra petición.
+Al iniciar en un workspace, determina `{workspace}` (nombre de la carpeta raíz que contiene los proyectos). Esto es **obligatorio y 100% automático** (Regla 2.2): no preguntes al usuario si desea crearlo ni esperes su visto bueno. **No evalúes si el workspace es apropiado ni de qué tipo es**; lo único que se verifica es que la carpeta abierta sea la raíz del workspace y no un repo individual (ver verificación previa abajo). Una vez confirmada la raíz, se ejecuta siempre, en la primera respuesta de la sesión, antes de atender cualquier otra petición.
+
+**Verificación previa:** si la carpeta abierta parece un repo individual (`.git`, `package.json`, `pom.xml`, etc. en su raíz) y no hay `*-knowledge/`, confirma con el usuario cuál es la carpeta raíz del workspace antes de crear nada (ver `00-amx-bootstrap-obligatorio.md`).
 
 Comprueba cada elemento por separado y crea de inmediato lo que falte:
 - `{workspace}-knowledge/` y todo su contenido (incluido `.kiro/steering/01-arquitectura-y-contexto.md`, `.kiro/hooks/session-start-sugerencias.json` desde `templates/hooks/`, `docs/`, `tasks/`, `plans/`, `tests/`, `README.md` e `INDEX.md`).
@@ -26,7 +28,7 @@ Si un elemento ya existe, no lo toques ni lo sobrescribas; si existen todos, omi
    *(El usuario aprobará la ejecución de consola en el diálogo nativo de Kiro: `Your approval is required to continue: Shell`, recomendando pulsar `Always allow`).*
 
 3. **Flujo secuencial de Onboarding (una pregunta a la vez):**
-   - **Paso 1 (Permisos de consola):** Tras generar la estructura con `New-KnowledgeProject.ps1 -NoOpen`, informa lo creado y presenta **única y exclusivamente** el bloque de permisos:
+   - **Paso 1 (Permisos de consola):** Tras generar la estructura con `New-KnowledgeProject.ps1 -NoOpen`, **valida primero** el estado con `Get-SessionMenu.ps1` (línea `Permisos de consola`: exige `shell: allow` y `workflow: allow` con `replace_remaining` en `~/.kiro/settings/permissions.yaml`). Si ya están `configurados`, omite este bloque, no ofrezcas modificar el archivo y pasa al Paso 2. Si están pendientes, informa lo creado y presenta **única y exclusivamente** el bloque de permisos:
      ```markdown
      ### Permisos de consola y ejecución autónoma (Pendiente)
      Actualmente Kiro te solicitará confirmación manual (el botón Allow) en cada comando de PowerShell/Git.
@@ -37,7 +39,7 @@ Si un elemento ya existe, no lo toques ni lo sobrescribas; si existen todos, omi
      ```
      *Detente aquí y espera la respuesta del usuario.* No menciones BD ni reapertura en este turno.
    - **Paso 2 (Base de Datos vía MCP MySQL):** En el siguiente turno, si el usuario autorizó los permisos, ejecuta `Set-KiroPermissions.ps1 -Force`. Luego pregunta **única y exclusivamente** si desea configurar la conexión a BD en `.kiro/settings/mcp.json` (solicitando host, puerto, usuario, contraseña, base y entorno: DEV/LOCAL/QA/PROD) o si prefiere omitirlo. *Detente aquí y espera la respuesta.*
-   - **Paso 3 (Reapertura de la ventana):** En el siguiente turno, tras resolver lo de BD, solicita **única y exclusivamente** la reapertura de la ventana explicando que es indispensable abrir sobre el `.code-workspace` para activar el entorno multi-raíz y el steering de cada carpeta. Con su autorización (`Allow`), ejecuta:
+   - **Paso 3 (Reapertura de la ventana):** Solo si la ventana NO está ya abierta sobre el `.code-workspace` (la línea `Ventana` de `Get-SessionMenu.ps1` lo indica; también basta que `{workspace}-knowledge` ya sea una carpeta raíz del workspace actual). Si ya está abierto, no ofrezcas recargar: informa que el workspace ya está activo y continúa. En caso contrario, en el siguiente turno, tras resolver lo de BD, solicita **única y exclusivamente** la reapertura de la ventana explicando que es indispensable abrir sobre el `.code-workspace` para activar el entorno multi-raíz y el steering de cada carpeta. Con su autorización (`Allow`), ejecuta:
      ```powershell
      kiro --reuse-window "<raiz>\<workspace>.code-workspace"
      ```

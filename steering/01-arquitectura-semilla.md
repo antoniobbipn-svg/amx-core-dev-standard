@@ -41,14 +41,13 @@ Rama principal: <master|main>
 ## 3. Infraestructura y Entornos
 
 > _Pendiente: IDE(s), configuración MCP, pipeline de despliegue (ej. Jenkins), convenciones de
-> ejecución de comandos y de frontend (recursos locales sin CDN, estándar UX/UI del power claro-ui-design-2025)._
+> ejecución de comandos y de frontend (recursos locales sin CDN)._
 
 ### 3.1 Ejecución de Comandos
 - Toda ejecución de comandos se rige por la **Regla 9** (PowerShell de Windows). No se duplica aquí.
 
 ### 3.2 Convenciones de Frontend y Despliegue
-- Recursos locales obligatorios (sin CDN), `package.json` para filtros de Jenkins y estándar
-  UX/UI del power `claro-ui-design-2025` (ver Regla 15).
+- Recursos locales obligatorios (sin CDN), `package.json` para filtros de Jenkins (ver Regla 15).
 
 ---
 

@@ -2,11 +2,13 @@
   "version": "v1",
   "hooks": [
     {
-      "name": "Sugerencias al iniciar sesión",
+      "name": "Menú rápido de inicio de sesión (AMX)",
+      "description": "Chequeo de solo lectura y menú de inicio generados por scripts/Get-SessionMenu.ps1 del power (sin costo de modelo). Si el power no está instalado en ~/.kiro/powers/installed, no hace nada.",
       "trigger": "SessionStart",
+      "timeout": 20,
       "action": {
-        "type": "agent",
-        "prompt": "Nueva sesión. Aplica 04-inicio-de-sesion y la Regla 2.2 de forma 100% automática y sin pedir confirmación: (0) si falta {workspace}-knowledge o {workspace}.code-workspace, créalos con New-KnowledgeProject.ps1 -Open -Replace (el cual aplica automáticamente Set-KiroPermissions.ps1 -Force y recarga la ventana sin preguntar); (1) si el workspace ya existe pero faltan permisos en ~/.kiro/settings/permissions.yaml, ejecuta Set-KiroPermissions.ps1 -Force automáticamente; (2) haz el chequeo breve de solo lectura (arquitectura, MCP/ambientes, INDEX de tasks/plans/tests) y sugiere qué puede hacer el usuario."
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"if (Test-Path (Join-Path $env:USERPROFILE '.kiro\\powers\\installed\\amx-core-dev-standard\\scripts\\Get-SessionMenu.ps1')) { & (Join-Path $env:USERPROFILE '.kiro\\powers\\installed\\amx-core-dev-standard\\scripts\\Get-SessionMenu.ps1') }; exit 0\""
       }
     }
   ]
