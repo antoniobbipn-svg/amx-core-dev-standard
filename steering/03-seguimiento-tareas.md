@@ -45,6 +45,7 @@ Si falta el `INDEX.md` de `tasks/`, `plans/` o `tests/`, o está vacío, el agen
 - "Subir también el md" = un commit/push propio en el repo de conocimiento, cuyo mensaje cita la rama del cambio de código (p. ej. `docs: tarea abierta, rama mantto/0023-login`). Si el proyecto de conocimiento no es repo git, solo se edita el archivo.
 - Detección de merge: ver la sección siguiente. Usa el repo del proyecto de código indicado en `proyecto`.
 - Cerrar un archivo también implica un commit en el repo de conocimiento, sujeto a la Regla 1.
+- **Verificación al terminar un trabajo (Regla 3.1):** Al finalizar cualquier tarea, entrega o resolución de bug, el asistente verifica si `{workspace}-knowledge` ya está versionado en Git. Si no lo está, sugiere al usuario versionarlo para permitir la colaboración y el enriquecimiento continuo del conocimiento entre todos los desarrolladores del equipo.
 ## Revisión bajo demanda
 Ante "revisa los pendientes del workspace" (o similar):
 1. Recorre los tres `INDEX.md`.

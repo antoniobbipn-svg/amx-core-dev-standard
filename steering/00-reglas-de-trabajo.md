@@ -54,6 +54,15 @@ inclusion: always
 - **Si hay nuevo conocimiento**: Actualizar o complementar de forma concisa y estructurada la sección correspondiente en el steering de arquitectura.
 - **Si no hay nada nuevo** (consultas puntuales, respuestas directas o sin descubrimientos de arquitectura/código): **NO realizar ninguna acción adicional ni modificar el archivo**.
 
+### 3.1 Verificación y sugerencia de versionado de `{workspace}-knowledge`
+- Al terminar un trabajo, tarea, bugfix, plan de implementación o cierre de interacción, el asistente debe **verificar rápidamente si `{workspace}-knowledge` ya está versionado en Git** (comprobando si existe `{workspace}-knowledge/.git` y si tiene un remote configurado).
+- **Si NO está versionado en Git:**
+  - El asistente **debe sugerir de forma proactiva al usuario versionarlo**, resaltando el valor colaborativo:
+    > *"He verificado que `{workspace}-knowledge` aún no está versionado en Git. Te sugiero inicializarlo y vincularlo a un repositorio remoto (GitLab/GitHub) para que todo el conocimiento técnico del proyecto (arquitectura, decisiones técnicas, tareas documentadas, glosarios y pruebas) quede respaldado y pueda compartirse y complementarse entre todos los desarrolladores del equipo."*
+  - **Procedimiento guiado:** El usuario únicamente crea el repositorio vacío en su plataforma Git y proporciona la URL remota; el asistente se encarga de inicializar el repo, generar el commit inicial y hacer el push sobre la rama **`master`** (Regla 1.1).
+- **Si YA está versionado en Git:**
+  - Si durante el trabajo se actualizaron archivos en `{workspace}-knowledge` (`01-arquitectura-y-contexto.md`, `tasks/`, `plans/`, `tests/`, `docs/`), el asistente debe recordar o proponer al usuario hacer commit y push de esa documentación en `{workspace}-knowledge` (sujeto a la confirmación de la Regla 1) para que el equipo cuente siempre con el conocimiento al día.
+
 ## 4. Versionado y Cachebust de Assets Frontend (Estricto)
 - Cada vez que se modifique o actualice código en archivos de frontend o assets consumidos por el cliente (tales como `.js`, `.ts`, `.jsx`, `.tsx`, `.vue`, `.css`, `.scss`, `.sass`, `.less`, `.json`, etc., o bundles resultantes) cuya carga o importación esté sujeta a caché en el navegador:
   - Se **DEBE incrementar obligatoriamente el parámetro de versionado o cachebust** (por ejemplo en el query string `?v=X.Y.Z` o equivalente) en todos los archivos contenedores/consumidores afectados (vistas HTML, plantillas, templates del servidor o imports directos según aplique por la naturaleza del proyecto).
