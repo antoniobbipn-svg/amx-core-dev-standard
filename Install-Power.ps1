@@ -87,7 +87,15 @@ if ($PSCmdlet.ShouldProcess($targetPowerDir, "Instalar Power en '$targetPowerDir
         New-Item -ItemType Directory -Force -Path $targetPowerDir | Out-Null
     }
 
-    $itemsToCopy = @('POWER.md', 'README.md', 'mcp.json', '.gitignore', 'steering', 'scripts', 'templates', 'assets')
+    # NO se copia 'mcp.json' a la raíz del power: Kiro lo registraría a nivel usuario
+    # (~/.kiro/settings/mcp.json, bloque "powers"). La semilla vive en templates/mcp.template.json
+    # y se siembra solo en el workspace (.kiro/settings/mcp.json) con New-KnowledgeProject.ps1.
+    $staleMcp = Join-Path $targetPowerDir 'mcp.json'
+    if (Test-Path -LiteralPath $staleMcp) {
+        Remove-Item -LiteralPath $staleMcp -Force
+        Write-Host "  [OK] Eliminado mcp.json obsoleto del power instalado (evita MCP global)." -ForegroundColor Green
+    }
+    $itemsToCopy = @('POWER.md', 'README.md', '.gitignore', 'steering', 'scripts', 'templates', 'assets')
     foreach ($item in $itemsToCopy) {
         $src = Join-Path $powerRoot $item
         if (Test-Path -LiteralPath $src) {

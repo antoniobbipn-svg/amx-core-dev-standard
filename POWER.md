@@ -33,7 +33,7 @@ Este Power empaqueta el estándar de trabajo de **Canales Digitales AMX** para q
 | `Install-Power.ps1` | Script instalador vía PowerShell: ejecuta al inicio `Set-KiroPermissions.ps1`, registra el Power en Kiro e instala el steering global de bootstrap obligatorio (`templates/global-steering/`) en `~/.kiro/steering/`. |
 | `scripts/Set-KiroPermissions.ps1` | Script PowerShell que configura permissions.yaml (shell y workflow) con respaldo e idempotencia. |
 | `scripts/New-KnowledgeProject.ps1` + `templates/` | Script PowerShell idempotente y plantillas (esqueleto de conocimiento con `INDEX.md`, frontmatter de seguimiento y `.code-workspace`). |
-| `mcp.json` | MCP MySQL **semilla** con placeholders `${VAR}` (sin credenciales). Un servidor por entorno: dev, local, prod. |
+| `templates/mcp.template.json` | MCP MySQL **semilla** con placeholders `${VAR}` (sin credenciales). Un servidor por entorno: dev, local, prod. Solo se siembra en el workspace (`.kiro/settings/mcp.json`); el power NO trae `mcp.json` en su raíz para que Kiro no lo registre globalmente. |
 
 ## Onboarding
 
@@ -55,17 +55,21 @@ Es **obligatorio, no opcional** (Regla 2.2): no preguntes al usuario si desea cr
 {workspace}.code-workspace   (junto al proyecto de conocimiento, no dentro)
 ```
 Toda subcarpeta de la raíz del workspace se trata como proyecto, tenga o no `.git` (excepto las ocultas, `{workspace}-knowledge` y `node_modules`). El `.code-workspace` declara el proyecto de conocimiento como **primera** carpeta raíz y una carpeta por proyecto con nombre legible. Excluye `node_modules`, `vendor`, `dist`, `build`, `.next` y `target`; `.git` se mantiene visible y `.kiro` no se oculta. Kiro lee el `.kiro` de cada raíz (steering, specs, hooks, mcp.json). Las reglas de trabajo (00) viven solo en el Power: pro, un pull del Power las actualiza en todos los workspaces sin duplicados; contra, el workspace depende de tener el Power instalado y activo. Editar el steering del workspace no modifica el Power. Recomienda al usuario un `.gitignore` que proteja `.env`, credenciales y `.kiro/settings/mcp.json`. Detalle en `steering/02-bootstrap-knowledge.md`.
-**Permisos de consola y reapertura automáticos:** El bootstrap ejecuta de inmediato `New-KnowledgeProject.ps1 -Open -Replace`. El propio script aplica automáticamente los permisos (`Set-KiroPermissions.ps1 -Force`) sin preguntar al usuario y reabre Kiro con el nuevo `.code-workspace` (`kiro --reuse-window`). Si la ventana ya está abierta sobre ese `.code-workspace`, no reabras. Detalle en `steering/02-bootstrap-knowledge.md`.
+**Flujo de Onboarding secuencial (Turno por turno):**
+1. **Turno 1 (Workspace y Permisos):** El bootstrap ejecuta `New-KnowledgeProject.ps1 -NoOpen` para generar el proyecto de conocimiento y el archivo `.code-workspace`. Informa lo creado y presenta **única y exclusivamente** la consulta de permisos de consola (`permissions.yaml`), esperando la confirmación del usuario sin saturar con otras preguntas.
+2. **Turno 2 (Base de Datos vía MCP):** Si el usuario autoriza permisos, ejecuta `Set-KiroPermissions.ps1 -Force`. Luego consulta **únicamente** si desea configurar la conexión a bases de datos en `.kiro/settings/mcp.json`.
+3. **Turno 3 (Reapertura de ventana):** Tras resolver lo de BD, solicita autorización para recargar la ventana sobre el nuevo `.code-workspace` (`kiro --reuse-window`).
+4. **Turno 4 (Sesión en nuevo workspace):** Ya en la nueva ventana, propone versionar el conocimiento con Git (`master`), sugiere el análisis inicial del workspace y confirma la modalidad de trabajo. Detalle en `steering/02-bootstrap-knowledge.md`.
 > Si ya existe, **omite este paso**.
 ### Paso 2: Configurar el acceso a base(s) de datos (MCP MySQL semilla)
 > Se ejecuta **después** del Paso 1 y nunca lo bloquea ni lo retrasa.
 
-El `mcp.json` de este Power trae **placeholders**, no credenciales. Para habilitar el acceso a BD:
+La plantilla `templates/mcp.template.json` de este Power trae **placeholders**, no credenciales (el bootstrap ya la copió de forma única a `{workspace}-knowledge/.kiro/settings/mcp.json`). **Nunca** crees MCP en `~/.kiro/settings/mcp.json` ni en las carpetas de los subproyectos individuales; todo MCP va exclusivamente centralizado en `{workspace}-knowledge/.kiro/settings/mcp.json`. Para habilitar el acceso a BD:
 
 1. Pregunta al usuario **cuántas y cuáles bases de datos** necesita conectar y, por cada una, su **clasificación de entorno** (DEV / LOCAL / QA / UAT / STAGING / PRODUCCIÓN).
 2. Por cada BD, solicita: **host**, **puerto** (default `3306`), **usuario**, **contraseña** y **nombre de la base**.
-3. Escribe esos valores en el `mcp.json` del workspace (`.kiro/settings/mcp.json`), **un servidor por BD**, con un nombre descriptivo que refleje el entorno (ej. `mysql-dev`, `mysql-prod`). Prefiere expansión de variables de entorno `${VAR}` cuando el usuario quiera evitar credenciales en claro.
-4. **Nunca** escribas credenciales reales en el `mcp.json` del Power ni las subas a Git (Regla 6). El `.kiro/settings/mcp.json` debe estar en `.gitignore`.
+3. Escribe esos valores en el `mcp.json` central del workspace (`{workspace}-knowledge/.kiro/settings/mcp.json`), **un servidor por BD**, con un nombre descriptivo que refleje el entorno (ej. `mysql-dev`, `mysql-prod`). Prefiere expansión de variables de entorno `${VAR}` cuando el usuario quiera evitar credenciales en claro.
+4. **Nunca** escribas credenciales reales en la plantilla del Power ni las subas a Git (Regla 6). El `{workspace}-knowledge/.kiro/settings/mcp.json` está protegido en `.gitignore`.
 5. Recuerda al usuario que `.kiro/settings/mcp.json` en Windows suele requerir edición vía PowerShell (`Set-Content`) o la UI de MCP de Kiro.
 
 A partir de ese momento, **toda** interacción con BD se rige por la **Regla 14**:
@@ -85,7 +89,7 @@ Si el steering de arquitectura sigue como **semilla** (secciones vacías, sin an
 Si el trabajo implica crear un front nuevo, aplica la **Regla 15**: recursos 100% locales (sin CDN), `package.json` para los filtros de seguridad de Jenkins, y el sistema de diseño Claro Atlas, distribuido por el power **claro-ui-design-2025** (instálalo aparte), copiando sus assets al proyecto y consumiéndolos localmente.
 
 ### Paso 5: Permisos de consola
-Los permisos de consola (`shell` y `workflow: replace_remaining`) se configuran automáticamente y sin confirmación durante el bootstrap mediante `Set-KiroPermissions.ps1 -Force`. Si por alguna razón faltan en un workspace ya existente, el asistente los aplica de inmediato de forma desatendida. Revertir: restaurar el respaldo `.bak`. Detalle en `steering/02-bootstrap-knowledge.md`.
+Los permisos de consola se gestionan nativamente mediante el sistema de aprobaciones de Kiro (`Always allow` en la categoría `Shell`). Si el usuario desea configurar las reglas de forma persistente en archivo (`~/.kiro/settings/permissions.yaml`), puede ejecutar manualmente `Set-KiroPermissions.ps1 -Force`. Detalle en `steering/02-bootstrap-knowledge.md`.
 
 # Cuándo cargar cada steering
 

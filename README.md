@@ -9,7 +9,7 @@ El diseño UX/UI vive en el power hermano `claro-ui-design-2025`. Sigue el está
 | Archivo / Carpeta | Propósito |
 |---|---|
 | `POWER.md` | Punto de entrada. Frontmatter (nombre, keywords), onboarding (configuración de BD, análisis inicial), mapa de steering y referencia de herramientas MCP. |
-| `mcp.json` | MCP MySQL **semilla** con placeholders `${VAR}` (sin credenciales). Servidores `mysql-dev`, `mysql-local`, `mysql-prod`. |
+| `templates/mcp.template.json` | MCP MySQL **semilla** con placeholders `${VAR}` (sin credenciales). Servidores `mysql-dev`, `mysql-local`, `mysql-prod`. No está en la raíz del power a propósito: un `mcp.json` en la raíz haría que Kiro lo registre globalmente (`~/.kiro/settings/mcp.json`). Se siembra solo en `.kiro/settings/mcp.json` del workspace. |
 | `steering/00-reglas-de-trabajo.md` | Las 15 reglas de trabajo (Git, modalidades, QA, acceso a BD, frontend/Jenkins/diseño UX/UI, PowerShell). `inclusion: always`. |
 | `steering/01-arquitectura-semilla.md` | Memoria viva de arquitectura **semilla** (esqueleto a poblar con el análisis del workspace). `inclusion: always`. |
 | `steering/02-bootstrap-knowledge.md` | Bootstrap: guía al agente a crear el proyecto de conocimiento y el `.code-workspace`. `inclusion: always`. |
@@ -95,7 +95,7 @@ O si deseas omitir confirmaciones interactivas:
 
 ## Configuración del MCP MySQL (sin credenciales en el Power)
 
-El `mcp.json` del Power **solo tiene placeholders**. Durante el onboarding, el asistente te pedirá los datos de cada BD (host, puerto, usuario, contraseña, base y clasificación de entorno) y los escribirá en el `mcp.json` **del workspace** (`.kiro/settings/mcp.json`), que debe estar en `.gitignore`.
+La plantilla `templates/mcp.template.json` del Power **solo tiene placeholders** y `New-KnowledgeProject.ps1` la copia a `.kiro/settings/mcp.json` del proyecto de conocimiento (nunca a nivel global). Durante el onboarding, el asistente te pedirá los datos de cada BD (host, puerto, usuario, contraseña, base y clasificación de entorno) y los escribirá en el `mcp.json` **del workspace** (`.kiro/settings/mcp.json`), que debe estar en `.gitignore`.
 
 > **Seguridad (Regla 6):** nunca se escriben credenciales reales en este Power ni se suben a Git. Preferir expansión `${VAR}` desde variables de entorno cuando se quiera evitar valores en claro.
 

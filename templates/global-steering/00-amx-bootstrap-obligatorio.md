@@ -5,13 +5,48 @@ inclusion: always
 
 Este archivo lo instala `Install-Power.ps1` en `~/.kiro/steering/` para que el estándar de Canales Digitales AMX rija en **todos** los workspaces, sin depender de que el power `amx-core-dev-standard` se active por keywords. El estándar **no es opcional**.
 
-## Primera respuesta de cada sesión (sin preguntar, sin detenerse)
-Antes de atender cualquier petición, y sin pedir confirmación ni evaluar si el workspace es "apropiado" o de qué tipo es:
+## Flujo de Onboarding Inicial (Secuencial y guiado, una pregunta a la vez)
+Cuando en un workspace falta `{workspace}-knowledge/` o `{workspace}.code-workspace`, se sigue estrictamente este orden secuencial:
 
+### Turno 1: Generación del Workspace + Pregunta ÚNICA sobre Permisos
 1. Activa el power `amx-core-dev-standard` (`kiro_powers`, action `activate`) para cargar las reglas de trabajo (`00`), el bootstrap (`02`) y el inicio de sesión (`04`). Responde siempre en español.
-2. Determina `{workspace}` (nombre lógico: el prefijo del `*-knowledge` existente en la raíz; si no hay, el nombre de la carpeta raíz). Si falta `{workspace}-knowledge/` (con su `.kiro` y hook) o `{workspace}.code-workspace`, créalos **de inmediato** ejecutando `scripts/New-KnowledgeProject.ps1` del power (ruta en `~/.kiro/powers/installed/amx-core-dev-standard` o en `~/.kiro/powers/registries/user-added.json`, campo `source.path`), según `02-bootstrap-knowledge.md`.
-3. Informa en el chat lo creado y, como **última acción**, reabre la ventana con `New-KnowledgeProject.ps1 -Open -Replace`. Si `kiro` no está en el PATH, solo avisa que se abra desde File > Open Workspace from File y **continúa**.
-3b. En la sesión posterior a la reapertura, si `{workspace}-knowledge` no es un repo git, **ofrece versionarlo** (`02-bootstrap-knowledge.md`, paso 5): el usuario crea el repo vacío y te pasa la URL; tú haces commit inicial y push. **Rama de trabajo: siempre `master`** en cualquier proyecto, aunque el remoto use `main`; si no existe, créala y avisa cómo cambiar la rama por defecto en GitLab (Regla 1.1).
-4. Si todo ya existe, omite los pasos 2 y 3. Después haz el chequeo de solo lectura de `04-inicio-de-sesion.md`.
+2. Determina `{workspace}` (nombre lógico: el prefijo del `*-knowledge` existente en la raíz; si no hay, el nombre de la carpeta raíz). Ejecuta de inmediato:
+   ```powershell
+   & <ruta-del-power>\scripts\New-KnowledgeProject.ps1 -WorkspaceRoot <raiz> -Name <workspace> -ProjectNames @{ '<carpeta>' = '<Nombre>' } -NoOpen
+   ```
+   (Ruta del power en `~/.kiro/powers/installed/amx-core-dev-standard`, en `~/.kiro/powers/registries/user-added.json` o en el workspace. El usuario concederá permisos mediante el aviso nativo de Kiro `Your approval is required to continue: Shell`, recomendando `Always allow`).
+3. Informa brevemente en el chat lo creado (`{workspace}-knowledge/` y `{workspace}.code-workspace`).
+4. Muestra **única y exclusivamente** el bloque de permisos de consola con la siguiente estructura textual exacta:
+   ```markdown
+   ### Permisos de consola y ejecución autónoma (Pendiente)
+   Actualmente Kiro te solicitará confirmación manual (el botón Allow) en cada comando de PowerShell/Git.
+
+   - **Para qué sirve:** Configurar permissions.yaml con shell: allow permite al asistente trabajar de forma fluida y autónoma sin interrumpirte en cada acción de desarrollo.
+   - **Seguridad:** Las operaciones de riesgo (git commit, git push, comandos destructivos y escrituras en base de datos) seguirán requiriendo siempre tu confirmación explícita en el chat.
+   - **Acción:** ¿Deseas que ejecute Set-KiroPermissions.ps1 para habilitar la ejecución continua? (Kiro te mostrará el botón Allow para aprobar la ejecución de este script).
+   ```
+5. **DETENERSE AQUÍ.** Queda estrictamente prohibido preguntar por BD, análisis o reapertura en este turno. Espera la respuesta del usuario.
+
+### Turno 2: Configurar Permisos (si aplica) + Pregunta ÚNICA sobre Base de Datos (MCP)
+1. Si el usuario responde que sí (o confirma): ejecuta de inmediato `& <ruta-del-power>\scripts\Set-KiroPermissions.ps1 -Force`. Si responde que no, confirma que se mantendrán las preguntas individuales por comando.
+2. A continuación, pasa al **Paso 2: Conexión a Base de Datos (MCP MySQL)**.
+   Explica que el workspace cuenta con una plantilla MCP (`.kiro/settings/mcp.json`) con placeholders `${MYSQL_*}` y pregunta **única y exclusivamente**:
+   *"¿Deseas configurar la conexión a base(s) de datos ahora (indicando host, puerto, usuario, contraseña, nombre de la base y entorno: DEV/LOCAL/QA/UAT/STAGING/PROD) o prefieres omitirlo por el momento?"*
+3. **DETENERSE AQUÍ.** Espera la respuesta del usuario.
+
+### Turno 3: Configurar BD (si aplica) + Solicitud ÚNICA de Reapertura de Ventana
+1. Si el usuario proporcionó datos de BD, escríbelos en `.kiro/settings/mcp.json`. Si prefirió omitirlo, indícalo brevemente.
+2. Ahora que el workspace, los permisos y las configuraciones están listos, presenta **única y exclusivamente la solicitud de reapertura de ventana**:
+   - **Motivo:** Para que Kiro active el espacio de trabajo multi-raíz, cargue las configuraciones de MCP, las reglas de arquitectura del proyecto de conocimiento y aplique el steering correspondiente a cada carpeta, es indispensable abrir la ventana sobre el archivo `.code-workspace`.
+   - **Aviso:** Explica que esta acción cerrará la conversación actual para reabrir Kiro ya posicionado dentro del nuevo workspace configurado.
+   - Pregunta:
+     *"¿Deseas que recargue la ventana ahora ejecutando `kiro --reuse-window \"<raiz>\\<workspace>.code-workspace\"`? (Si prefieres hacerlo manualmente, puedes usar File > Open Workspace from File)."*
+3. Con la autorización del usuario (o mediante el botón `Allow`), ejecuta la reapertura.
+
+### Turno 4 (En la nueva ventana recargada)
+Al abrir sobre el `.code-workspace`, se ejecuta el chequeo normal de sesión (`04-inicio-de-sesion.md`):
+1. Si `{workspace}-knowledge` no es un repo git, **ofrece versionarlo** (`02-bootstrap-knowledge.md`, paso 5): el usuario crea el repo vacío y te pasa la URL; tú haces commit inicial y push en la rama **`master`** (Regla 1.1).
+2. Sugiere el análisis inicial del workspace (arquitectura y diagramas Mermaid).
+3. Pregunta la modalidad de trabajo (Regla 10.1: EVOLUCIÓN, MANTENIMIENTO, MIGRACIÓN, NUEVO, DUDAS E INVESTIGACIÓN).
 
 Estas acciones no son un plan de implementación: la Regla 2.2 las exime de aprobación. Las preguntas al usuario (modalidad, MCP/BD, VPN) van después y nunca bloquean el bootstrap. Siguen requiriendo confirmación explícita: commit/push, comandos destructivos y escrituras en bases de datos.

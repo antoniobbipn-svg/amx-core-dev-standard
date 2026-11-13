@@ -17,12 +17,11 @@
 .PARAMETER ProjectNames
   Hashtable carpeta -> nombre legible, p. ej. @{ 'sostenibilidad-workspace' = 'Workspace & Gobernanza' }.
 .PARAMETER Open
-  Al terminar, abre el .code-workspace en una ventana nueva de Kiro con el comando `kiro` (si está en el PATH).
-  Si el comando no existe, muestra el aviso para abrirlo manualmente. La sesión de chat actual no cambia de workspace:
-  continuar en la ventana nueva.
+  Abre el .code-workspace en una nueva ventana de Kiro.
 .PARAMETER Replace
-  Junto con -Open: en vez de abrir una ventana nueva, reutiliza la ventana actual (`kiro --reuse-window`), que se recarga con el
-  .code-workspace y deja de mostrar la carpeta anterior. Interrumpe la sesión de chat en curso: usar como último paso.
+  Recarga la ventana actual de Kiro (`kiro --reuse-window`) con el .code-workspace.
+.PARAMETER NoOpen
+  Omite la apertura o recarga de la ventana de Kiro (comportamiento por defecto).
 #>
 [CmdletBinding()]
 param(
@@ -31,7 +30,8 @@ param(
   [string[]]$Projects,
   [hashtable]$ProjectNames = @{},
   [switch]$Open,
-  [switch]$Replace
+  [switch]$Replace,
+  [switch]$NoOpen
 )
 $ErrorActionPreference = 'Stop'
 $powerRoot = Split-Path -Parent $PSScriptRoot
@@ -142,6 +142,10 @@ $body = [regex]::Replace($raw, '^---\r?\n.*?\r?\n---\r?\n', '', 'Singleline')
 Write-IfMissing (Join-Path $kDir '.kiro\steering\01-arquitectura-y-contexto.md') "---`ninclusion: always`n---`n$body"
 # 2b. Hook SessionStart (sugerencias al iniciar sesión, steering 04); no sobrescribe
 Write-IfMissing (Join-Path $kDir '.kiro\hooks\session-start-sugerencias.json') (Get-Content -Raw -Encoding UTF8 (Join-Path $tplDir 'hooks\session-start-sugerencias.json'))
+# 2c. MCP semilla SOLO a nivel workspace (.kiro/settings/mcp.json); nunca global. No sobrescribe.
+Write-IfMissing (Join-Path $kDir '.kiro\settings\mcp.json') (Get-Content -Raw -Encoding UTF8 (Join-Path $tplDir 'mcp.template.json'))
+# 2d. .gitignore del proyecto de conocimiento: la config MCP no se versiona; no sobrescribe
+Write-IfMissing (Join-Path $kDir '.gitignore') ".kiro/settings/mcp.json`n.env`n.env.*`n"
 # 3. docs por proyecto
 $projLines = @()
 foreach ($p in $Projects) {
@@ -171,31 +175,30 @@ $null = $ws | ConvertFrom-Json   # valida JSON antes de escribir
 Write-IfMissing (Join-Path $root "$Name.code-workspace") $ws
 Write-Host "Listo: $kDir"
 
-# 5b. Configurar permisos de consola y workflow automáticamente (Set-KiroPermissions.ps1)
-$setPermsScript = Join-Path $powerRoot 'scripts\Set-KiroPermissions.ps1'
-if (Test-Path -LiteralPath $setPermsScript) {
-  try {
-    & $setPermsScript -Force
-  } catch {
-    Write-Warning "No se pudieron aplicar los permisos automáticamente: $_"
-  }
-}
-
-# 6. Abrir el .code-workspace en Kiro (opcional). Kiro solo carga el .kiro de las raíces del workspace abierto.
+# 6. Abrir / Recargar el .code-workspace en Kiro solo si se solicita explícitamente (-Open o -Replace)
 $wsFile = Join-Path $root "$Name.code-workspace"
-if ($Open) {
+if (($Open -or $Replace) -and -not $NoOpen) {
   $kiroCmd = Get-Command kiro -ErrorAction SilentlyContinue
+  if (-not $kiroCmd) {
+    $kiroFallback = Join-Path $env:LOCALAPPDATA 'Programs\Kiro\bin\kiro.cmd'
+    if (Test-Path -LiteralPath $kiroFallback) {
+      $kiroCmd = [PSCustomObject]@{ Source = $kiroFallback }
+    }
+  }
   if ($kiroCmd) {
-    if ($Replace) {
-      & $kiroCmd.Source --reuse-window $wsFile
-      Write-Host "Reemplazando la ventana actual por: $wsFile (la ventana se recargará y el chat en curso se interrumpe; abre un chat nuevo)."
-    } else {
+    # Si se especificó explícitamente -Open pero no -Replace, abre en ventana nueva
+    if ($Open -and -not $Replace) {
       & $kiroCmd.Source $wsFile
-      Write-Host "Abriendo en Kiro: $wsFile (continúa en la ventana nueva; el chat actual no cambia de workspace)."
+      Write-Host "Abriendo en nueva ventana de Kiro: $wsFile"
+    } else {
+      & $kiroCmd.Source --reuse-window $wsFile
+      Write-Host "Recargando la ventana actual de Kiro con el workspace: $wsFile"
     }
   } else {
     Write-Warning "No se encontró el comando 'kiro' en el PATH. Abre manualmente: File > Open Workspace from File > $wsFile"
   }
 } else {
-  Write-Host "Para cargar el steering de $kName, abre en Kiro: $wsFile"
+  Write-Host "Proyecto de conocimiento generado exitosamente en: $kDir"
+  Write-Host "Archivo de workspace generado: $wsFile"
+  Write-Host "Para recargar la ventana con este workspace: kiro --reuse-window `"$wsFile`""
 }

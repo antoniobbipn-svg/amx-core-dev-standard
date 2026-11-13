@@ -38,15 +38,15 @@ inclusion: always
   - Escrituras o cambios de estructura en bases de datos, y cualquier operación en entornos no DEV/LOCAL (Regla 14).
   - `git pull` sin haber hecho antes `fetch` e inspección de los cambios entrantes (Regla 5). Los **conflictos** que surjan se resuelven automáticamente según la Regla 5, sin pedir confirmación.
 
-### 2.2 Acciones del estándar: obligatorias y 100% automáticas (Estricto)
-- Las acciones propias del estándar **NO son un plan de implementación** y por tanto **no requieren aprobación ni confirmación**, ni se limitan por la Regla 2 ni la 2.1. El asistente las ejecuta **de inmediato, de forma automática, sin preguntar y sin detenerse**:
-  1. **Bootstrap del workspace** (Paso 1 de `POWER.md` / `02-bootstrap-knowledge.md`): crear `{workspace}-knowledge/` y `{workspace}.code-workspace` con lo que falte.
-  2. **Configuración de permisos de consola** (`Set-KiroPermissions.ps1 -Force`): se ejecuta de forma automática para asegurar capacidades de `shell` y `workflow` sin confirmaciones.
-  3. **Reapertura de la ventana** de Kiro con el `.code-workspace` (`-Open -Replace`).
-  4. **Chequeo de inicio de sesión** de solo lectura (`04-inicio-de-sesion.md`).
+### 2.2 Acciones del estándar: inicialización secuencial guiada
+- Las acciones iniciales del estándar preparan el entorno de trabajo mediante un **flujo secuencial de onboarding (Turno por turno)**:
+  1. **Turno 1 (Workspace y Permisos):** Genera `{workspace}-knowledge/` y `{workspace}.code-workspace` con `New-KnowledgeProject.ps1 -NoOpen` y presenta **únicamente** la consulta de permisos de consola (`permissions.yaml`).
+  2. **Turno 2 (Base de Datos vía MCP):** Tras responder permisos, ejecuta `Set-KiroPermissions.ps1 -Force` si fue autorizado, y consulta **únicamente** si desea configurar bases de datos en `.kiro/settings/mcp.json`.
+  3. **Turno 3 (Reapertura de ventana):** Tras responder BD, solicita autorización para recargar la ventana (`kiro --reuse-window`), explicando el motivo de la reapertura.
+  4. **Turno 4 (Sesión en nuevo workspace):** Ya en la ventana recargada, ofrece versionar el conocimiento con Git (`master`), sugiere el análisis inicial del workspace y confirma la modalidad de trabajo.
 - Este estándar **no es opcional**: el asistente no evalúa si el workspace es "apropiado", ni su tipo (aplicación, librería, repositorios de powers, carpeta mixta, etc.), ni si el usuario "querrá" el bootstrap. Toda carpeta raíz de workspace se rige por el estándar.
-- Si algo no se puede completar (p. ej. `kiro` fuera del PATH), el asistente **avisa y continúa**; nunca se detiene a esperar una respuesta por esto.
-- Siguen requiriendo confirmación solo las excepciones listadas en la Regla 2.1 (commit/push, destructivos, escrituras en BD, `git pull` sin inspección).
+- Si algo no se puede completar de forma automática (p. ej. `kiro` fuera del PATH), el asistente **avisa detalladamente cómo abrirlo manualmente** (`File > Open Workspace from File`) y continúa.
+- Siguen requiriendo confirmación siempre las excepciones listadas en la Regla 2.1 (commit/push, destructivos, escrituras en BD, `git pull` sin inspección).
 
 ## 3. Protocolo de Steering y Contexto Continuo
 - El archivo de referencia y memoria viva del proyecto es el steering de arquitectura (`01-arquitectura-semilla.md` en este Power; `{workspace}-knowledge/.kiro/steering/01-arquitectura-y-contexto.md` cuando el estándar se despliega en un workspace).
@@ -110,15 +110,50 @@ Las ramas se nombran según la modalidad. Los títulos los define el asistente a
 
 | Modalidad | Prefijo | Formato | Origen del título |
 |---|---|---|---|
-| Mantenimiento | `mantto/` | `mantto/{folio}-{titulo}` | El usuario provee folio + título (phpCollab) |
-| Evolución | `evo/` | `evo/{titulo}` | Lo define el asistente |
-| Migración / Rearquitectura | `rearq/` | `rearq/{titulo}` | Lo define el asistente |
-| Nuevo | `nuevo/` | `nuevo/{titulo}` | Lo define el asistente |
+| Mantenimiento | `mantto/` | `mantto/{folio}-{slug}` | El usuario provee folio + título (phpCollab) |
+| Evolución | `evo/` | `evo/{slug}` | Lo define el asistente |
+| Migración / Rearquitectura | `rearq/` | `rearq/{slug}` | Lo define el asistente |
+| Nuevo | `nuevo/` | `nuevo/{slug}` | Lo define el asistente |
+
+#### Reglas estrictas de sanitización, síntesis y longitud de ramas:
+1. **Síntesis y acotación de longitud (Máximo 3 a 5 palabras clave):**
+   - Si el título provisto por el usuario consta de muchas palabras (ej. 10 a 15 palabras), el asistente **debe resumir el slug de la rama a solo 3 a 5 palabras clave esenciales** (componente + acción/problema), omitiendo artículos, conectores o redundancias.
+   - *Motivo:* Ramas excesivamente largas saturan la consola, dificultan la lectura en GitLab/GitHub y pueden causar errores por límites de longitud de ruta en Windows (`MAX_PATH`).
+2. **Preservación total del detalle en Commits y Seguimiento (Cero pérdida de información):**
+   - La síntesis de palabras aplica **única y exclusivamente al nombre de la rama Git**.
+   - El **título original completo** y la **descripción íntegra** de la tarea provistos por el usuario se conservan intactos al 100% en:
+     - El encabezado del mensaje de commit (`mantto({folio}): {titulo original completo}`).
+     - El cuerpo del commit (`{descripción principal original}`).
+     - La tarea de seguimiento (`tasks/{id}-{slug}.md`).
+3. **Conversión obligatoria de slashes (`/`) y backslashes (`\`):**
+   - Si el folio o título de la tarea contiene slashes (como `0211/26` habitual en tickets de phpCollab), **se DEBEN convertir siempre a guiones medios (`-`)** (ej. `0211-26`).
+   - El slash (`/`) queda reservado **única y exclusivamente** como separador del prefijo de modalidad (`mantto/`, `evo/`, `rearq/`, `nuevo/`).
+   - *Motivo técnico:* En Git, un slash dentro del nombre de una rama genera un subdirectorio en `.git/refs/heads/`. Reemplazarlo por `-` previene colisiones de referencias y ramas inválidas.
+4. **Normalización estricta a `kebab-case`:**
+   - Espacios, guiones bajos (`_`), dos puntos (`:`) y caracteres especiales se reemplazan por guiones medios (`-`).
+   - Se eliminan acentos, diéresis y caracteres no alfanuméricos.
+   - Se colapsan guiones consecutivos (`--` $\rightarrow$ `-`) y se eliminan guiones al inicio o final de cada segmento.
+   - Todo el slug de la rama se normaliza a minúsculas.
+5. **Ejemplo oficial de conversión y síntesis:**
+   - **Entrada del usuario:** `Tarea : 0211/26 - PDDC no se puede cargar documento en folio - AMX`
+   - **Folio sanitizado:** `0211-26`
+   - **Título original completo (para commit y tasks):** `PDDC no se puede cargar documento en folio - AMX`
+   - **Slug sintetizado para la rama (4 palabras clave):** `pddc-carga-documento-folio`
+   - **Nombre de rama resultante:** `mantto/0211-26-pddc-carga-documento-folio`
+   - **Mensaje de commit correspondiente (con detalle completo):**
+     ```text
+     mantto(0211/26): PDDC no se puede cargar documento en folio - AMX
+
+     PDDC no se puede cargar documento en folio - AMX
+
+     Ajustes:
+     - Corrección en la validación y carga del archivo adjunto al folio.
+     ```
 
 ### 10.3 Mensaje de commit
-- **Mantenimiento** (incluye folio, descripción principal de la tarea y descripción de los ajustes):
+- **Mantenimiento** (incluye folio, título completo original, descripción principal de la tarea y descripción de los ajustes):
   ```
-  mantto({folio}): {titulo corto}
+  mantto({folio}): {titulo completo original}
 
   {descripción principal de la tarea}
 

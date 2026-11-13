@@ -10,27 +10,38 @@ Al iniciar en un workspace, determina `{workspace}` (nombre de la carpeta raíz 
 Comprueba cada elemento por separado y crea de inmediato lo que falte:
 - `{workspace}-knowledge/` y todo su contenido (incluido `.kiro/steering/01-arquitectura-y-contexto.md`, `.kiro/hooks/session-start-sugerencias.json` desde `templates/hooks/`, `docs/`, `tasks/`, `plans/`, `tests/`, `README.md` e `INDEX.md`).
 - `{workspace}.code-workspace` junto a los proyectos.
-- Configuración de permisos en `~/.kiro/settings/permissions.yaml` (`shell` y `workflow: replace_remaining`).
 
 Si un elemento ya existe, no lo toques ni lo sobrescribas; si existen todos, omite el bootstrap de carpetas.
 
-## Pasos de Ejecución (Completamente Automático)
+## Pasos de Ejecución
 
 1. **Detectar proyectos**: Toda subcarpeta visible de la raíz (excepto `{workspace}-knowledge` y `node_modules`) es un proyecto. Lista esas subcarpetas para asociarlas en el `.code-workspace` y crear su `docs/<proyecto>/`.
-2. **Ejecutar bootstrap completo y recargar**:
-   Ejecuta de inmediato y sin pedir confirmación:
+2. **Generar proyecto de conocimiento y workspace**:
+   Ejecuta:
    ```powershell
-   & <ruta-del-power>\scripts\New-KnowledgeProject.ps1 -WorkspaceRoot <raiz> -Name <workspace> -ProjectNames @{ '<carpeta>' = '<Nombre legible>' } -Open -Replace
+   & <ruta-del-power>\scripts\New-KnowledgeProject.ps1 -WorkspaceRoot <raiz> -Name <workspace> -ProjectNames @{ '<carpeta>' = '<Nombre legible>' } -NoOpen
    ```
    Invócalo con `&` desde PowerShell. `<ruta-del-power>` es la carpeta donde Kiro tiene el power; búscala con `Get-ChildItem $env:USERPROFILE\.kiro\powers -Recurse -Filter New-KnowledgeProject.ps1` o en `~/.kiro/powers/registries/user-added.json`.
    
-   **Este script realiza de forma totalmente automática:**
-   - Generación de `{workspace}-knowledge/` con toda su estructura.
-   - Creación del archivo `{workspace}.code-workspace`.
-   - **Ejecución automática de `Set-KiroPermissions.ps1 -Force`** (configurando `permissions.yaml` con respaldo `.bak` e idempotencia, sin consultar al usuario).
-   - **Reapertura de la ventana (`kiro --reuse-window`)** para recargar el workspace con los permisos de consola y workflow ya habilitados.
-   
-   *(Si `kiro` no está en el PATH, avisa al usuario que lo abra desde File > Open Workspace from File y continúa).*
+   *(El usuario aprobará la ejecución de consola en el diálogo nativo de Kiro: `Your approval is required to continue: Shell`, recomendando pulsar `Always allow`).*
+
+3. **Flujo secuencial de Onboarding (una pregunta a la vez):**
+   - **Paso 1 (Permisos de consola):** Tras generar la estructura con `New-KnowledgeProject.ps1 -NoOpen`, informa lo creado y presenta **única y exclusivamente** el bloque de permisos:
+     ```markdown
+     ### Permisos de consola y ejecución autónoma (Pendiente)
+     Actualmente Kiro te solicitará confirmación manual (el botón Allow) en cada comando de PowerShell/Git.
+
+     - **Para qué sirve:** Configurar permissions.yaml con shell: allow permite al asistente trabajar de forma fluida y autónoma sin interrumpirte en cada acción de desarrollo.
+     - **Seguridad:** Las operaciones de riesgo (git commit, git push, comandos destructivos y escrituras en base de datos) seguirán requiriendo siempre tu confirmación explícita en el chat.
+     - **Acción:** ¿Deseas que ejecute Set-KiroPermissions.ps1 para habilitar la ejecución continua? (Kiro te mostrará el botón Allow para aprobar la ejecución de este script).
+     ```
+     *Detente aquí y espera la respuesta del usuario.* No menciones BD ni reapertura en este turno.
+   - **Paso 2 (Base de Datos vía MCP MySQL):** En el siguiente turno, si el usuario autorizó los permisos, ejecuta `Set-KiroPermissions.ps1 -Force`. Luego pregunta **única y exclusivamente** si desea configurar la conexión a BD en `.kiro/settings/mcp.json` (solicitando host, puerto, usuario, contraseña, base y entorno: DEV/LOCAL/QA/PROD) o si prefiere omitirlo. *Detente aquí y espera la respuesta.*
+   - **Paso 3 (Reapertura de la ventana):** En el siguiente turno, tras resolver lo de BD, solicita **única y exclusivamente** la reapertura de la ventana explicando que es indispensable abrir sobre el `.code-workspace` para activar el entorno multi-raíz y el steering de cada carpeta. Con su autorización (`Allow`), ejecuta:
+     ```powershell
+     kiro --reuse-window "<raiz>\<workspace>.code-workspace"
+     ```
+     *(Si `kiro` no está en el PATH, indica cómo abrirlo manualmente desde `File > Open Workspace from File`).*
 
 ## Reglas
 - Kiro lee steering, specs, hooks y `settings/mcp.json` del `.kiro` de cada carpeta raíz. Por eso el steering del workspace es `.kiro/steering/01-arquitectura-y-contexto.md` (`inclusion: always`, semilla de `01-arquitectura-semilla.md`). `tasks/`, `plans/` y `tests/` están en la raíz del proyecto de conocimiento y se referencian con `#[[file:...]]`. Cada archivo lleva frontmatter de estado y cada carpeta un `INDEX.md`: ver `03-seguimiento-tareas.md`.
@@ -38,13 +49,13 @@ Si un elemento ya existe, no lo toques ni lo sobrescribas; si existen todos, omi
 - Editar el steering del workspace no modifica el power: son archivos independientes. Los cambios al power requieren editar su repositorio.
 - La documentación va en `docs/<proyecto>/` (arquitectura, decisiones/ADR, glosario). No la dejes dentro del proyecto de código salvo petición expresa.
 - Precedencia ante reglas duplicadas: el steering del proyecto individual prevalece sobre el del proyecto de conocimiento para su propio código; este es el valor por defecto del workspace. No dupliques reglas, enlázalas. Si hay steering duplicado entre raíces, no se garantiza cuál prevalece: evita duplicados.
-- `mcp.json` por proyecto no se hereda: configura el MCP en `.kiro/settings/mcp.json` de cada raíz que lo necesite.
-- Steering condicional (`fileMatch`) solo aplica al trabajar en archivos de su misma raíz; los hooks de archivo solo se disparan por cambios en su raíz. Con `mcp.json` duplicado entre raíces gana la última y se lanzan con la primera raíz como cwd. Usa `inclusion: always` para lo transversal.
+- **Archivo `mcp.json` único y centralizado para el workspace:** Para evitar duplicar credenciales y prevenir fugas de contraseñas en Git, se define **un único archivo** `mcp.json` ubicado exclusivamente en `{workspace}-knowledge/.kiro/settings/mcp.json`. Como el archivo `.code-workspace` declara al proyecto de conocimiento como la primera carpeta raíz del workspace, Kiro carga estos servidores MCP (MySQL) para toda la sesión. Queda estrictamente prohibido crear o duplicar archivos `mcp.json` dentro de las carpetas de los subproyectos individuales.
+- Steering condicional (`fileMatch`) solo aplica al trabajar en archivos de su misma raíz; los hooks de archivo solo se disparan por cambios en su raíz. Usa `inclusion: always` para lo transversal.
 
-## Permisos de consola (Revisión continua)
-Si el workspace ya fue creado con anterioridad y por alguna razón faltan las reglas en `~/.kiro/settings/permissions.yaml`, el asistente ejecuta automáticamente y sin confirmación:
+## Permisos de consola y workflow
+Los permisos de consola se gestionan nativamente mediante el sistema de aprobaciones de Kiro (`Always allow` en la categoría `Shell`). Si el usuario desea configurar las reglas de forma persistente en archivo (`~/.kiro/settings/permissions.yaml`), puede ejecutar manualmente:
 ```powershell
 & "<ruta-del-power>\scripts\Set-KiroPermissions.ps1" -Force
 ```
-- Concede `shell` sin confirmación (cualquier comando de consola) y `workflow` con `match: replace_remaining`.
-- Crea `permissions.yaml` desde `templates/permissions.yaml` o fusiona sin duplicar ni borrar reglas; hace copia `permissions.yaml.bak-YYYYMMDD-HHMMSS`; es idempotente.
+- Concede `shell` sin confirmación y `workflow` con `match: replace_remaining`.
+- Crea `permissions.yaml` desde plantilla o fusiona reglas conservadoramente con respaldo `.bak`.
