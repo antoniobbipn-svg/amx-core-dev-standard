@@ -94,6 +94,8 @@ if (Test-Path -LiteralPath $arqPath) {
   $t = Get-Content -Raw -Encoding UTF8 -LiteralPath $arqPath
   $facts.arquitecturaSemilla = [bool](($t -match '<master\|main>') -or ($t -match '_Pendiente'))
 }
+# Contratos OpenAPI y pruebas de API: solo se sugieren cuando la arquitectura ya no es semilla (Regla 17)
+$facts.arquitecturaPoblada = (-not $facts.arquitecturaSemilla)
 
 # 2b. MCP centralizado (solo nombres y estado; nunca valores)
 $mcpActivos = @(); $mcpSinConfig = @(); $mcpOff = @()

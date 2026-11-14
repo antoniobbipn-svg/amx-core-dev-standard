@@ -56,6 +56,13 @@
       "accion": "Aplica la Regla 11.2: propón un análisis completo del workspace (librerías, microservicios, frontends) y, con el visto bueno del usuario, documéntalo en el steering de arquitectura con diagramas Mermaid (E-R primero)."
     },
     {
+      "id": "contratos-api",
+      "grupo": "sugerencias",
+      "condicion": "arquitecturaPoblada",
+      "texto": "Contratos OpenAPI, health/alive y colección de pruebas de los microservicios REST",
+      "accion": "Aplica las Reglas 16 y 17 y carga steering/05-contrato-servicios.md. Lee el steering de arquitectura, lista los microservicios REST y por cada uno revisa: puerto 8080, /healthz en raíz, /alive bajo el contexto y OpenAPI (completo, incompleto o ausente). Presenta el resultado y propone completar/generar lo faltante. En servicios existentes todo es sugerencia, no obligación."
+    },
+    {
       "id": "seguimiento",
       "grupo": "sugerencias",
       "condicion": "seguimientoPendiente",

@@ -30,6 +30,7 @@ Este Power empaqueta el estándar de trabajo de **Canales Digitales AMX** para q
 | `steering/01-arquitectura-semilla.md` | Memoria viva de arquitectura **semilla** (esqueleto a poblar con el análisis del workspace). **Siempre activo.** |
 | `steering/02-bootstrap-knowledge.md` | Guía al agente a crear `{workspace}-knowledge` y `{workspace}.code-workspace`. **Siempre activo.** |
 | `steering/03-seguimiento-tareas.md` | Seguimiento de `tasks/`, `plans/`, `tests/`: frontmatter de estado (merge a la rama principal), `INDEX.md`, promoción al steering y revisión bajo demanda. **Siempre activo.** |
+| `steering/05-contrato-servicios.md` | Contrato operativo de servicios (Reglas 16 y 17): puerto 8080, `/healthz` en raíz, `/alive`, OpenAPI completo por microservicio REST y colección Postman + curls encadenados en `tests/api/`. **Siempre activo.** |
 | `Install-Power.ps1` | Script instalador vía PowerShell: ejecuta al inicio `Set-KiroPermissions.ps1`, registra el Power en Kiro e instala el steering global de bootstrap obligatorio (`templates/global-steering/`) en `~/.kiro/steering/`. |
 | `scripts/Get-SessionMenu.ps1` + `templates/menu.json` + `templates/hooks/session-start-sugerencias.json` | Menú rápido de inicio de sesión. El hook `SessionStart` (tipo `command`, sin costo de modelo) ejecuta el script, que hace el chequeo de solo lectura (arquitectura, MCP, seguimiento, permisos, Git) y arma el menú desde `menu.json` (editable). Requiere que el power esté instalado con `Install-Power.ps1` en `~/.kiro/powers/installed`; si no, el hook no hace nada y el agente ejecuta el script. |
 | `scripts/Set-KiroPermissions.ps1` | Script PowerShell que configura permissions.yaml (shell y workflow) con respaldo e idempotencia. |
@@ -85,6 +86,10 @@ Si el steering de arquitectura sigue como **semilla** (secciones vacías, sin an
 - Documenta el resultado en el steering de arquitectura (estructura, stacks, bases de datos, flujos, convenciones, gotchas).
 - Genera diagramas en **Mermaid**, priorizando el **E-R de la base de datos**, y luego secuencia, flujo, arquitectura, funcionalidad y catálogos según aplique.
 
+### Paso 3.1: Contratos OpenAPI y pruebas de API (Reglas 16 y 17)
+
+Cuando el steering de arquitectura **ya no sea semilla**, sugiere revisar los microservicios REST: puerto 8080, `/healthz` en la raíz, `/alive`, y OpenAPI completo (completar o generar si falta). Después genera la colección Postman, el environment y `flujos.md` en `{workspace}-knowledge/tests/api/<proyecto>/`. En servicios existentes todo es sugerencia. Detalle en `steering/05-contrato-servicios.md`.
+
 ### Paso 4: Frontend nuevo (si aplica)
 
 Si el trabajo implica crear un front nuevo, aplica la **Regla 15**: recursos 100% locales (sin CDN) y `package.json` para los filtros de seguridad de Jenkins.
@@ -100,6 +105,7 @@ Los permisos de consola se gestionan nativamente mediante el sistema de aprobaci
 | Workspace sin `{workspace}-knowledge` o sin `.code-workspace` | `steering/02-bootstrap-knowledge.md` |
 | Iniciar/cerrar una tarea, plan o doc QA; "revisa los pendientes del workspace" | `steering/03-seguimiento-tareas.md` |
 | Contexto de arquitectura, servicios, BDs, gotchas del workspace | `steering/01-arquitectura-semilla.md` |
+| Crear/revisar un microservicio o front (puerto, `/healthz`, `/alive`), OpenAPI/Swagger, colección Postman o curls encadenados | `steering/05-contrato-servicios.md` |
 
 # Referencia de herramientas MCP (MySQL)
 

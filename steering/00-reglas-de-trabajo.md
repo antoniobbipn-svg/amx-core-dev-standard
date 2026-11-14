@@ -304,3 +304,16 @@ Según la BD elegida:
   - Declarar dependencias/devDependencies reales del build; mantener el lockfile (`package-lock.json`) versionado.
   - Patrón de referencia validado por Infraestructura: un front estático con build local (ej. `node build.js`), estilos compilados localmente y recursos servidos desde `public/`.
 - **Proyectos EXISTENTES (no obligatorio):** se **puede sugerir** incorporar `package.json` si no lo tienen, sin obligar.
+
+## 16. Contrato Operativo de Servicios (Puerto, Health y Alive)
+Detalle y ejemplos por stack en `05-contrato-servicios.md`.
+- **Puerto:** todo microservicio se expone en el puerto **8080**.
+- **`GET /healthz` en la raíz (obligatorio):** todo microservicio (cualquier lenguaje) y todo front debe exponerlo **forzosamente en la raíz** (no bajo context-path), sin autenticación, solo liveness (sin consultar BD ni dependencias), porque Infraestructura lo valida vía k8s/Prometheus. Si hay context-path, documentar y aplicar el filtro/ajuste del stack.
+- **`GET {context}/alive` (recomendado):** solo método `GET`, responde `200` con JSON mínimo (`status`, `service`, `version` del build, opcionalmente `buildTime`/`commit`). No exponer información interna ni sensible.
+- **Proyectos NUEVOS:** obligatorio. **EXISTENTES:** el asistente solo lo **sugiere**.
+
+## 17. Contratos OpenAPI y Pruebas de API Reutilizables
+Detalle en `05-contrato-servicios.md`.
+- Cuando el steering de arquitectura **deje de ser semilla**, el asistente debe verificar que cada **microservicio REST** tenga su **OpenAPI/Swagger** completo; si falta o está incompleto, **sugerir completarlo o generarlo** (code-first preferido). La aprobación de cambios de código sigue la Regla 2.
+- A partir del OpenAPI se generan, en `{workspace}-knowledge/tests/api/<proyecto>/`, una **colección Postman v2.1**, un **environment con placeholders** (sin secretos) y un `flujos.md` con curls individuales y **encadenados** (ej. login → token → servicios N), de modo que los use un agente, soporte o Postman.
+- Extiende la Regla 12 sin sustituirla: sigue limitado a nivel de servicios (12.4) y la ejecución por el asistente solo contra LOCAL/DEV con confirmación (Regla 14 para entornos sensibles).
