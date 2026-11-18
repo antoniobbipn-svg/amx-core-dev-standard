@@ -69,6 +69,7 @@ inclusion: always
   - **Procedimiento guiado:** El usuario únicamente crea el repositorio vacío en su plataforma Git y proporciona la URL remota; el asistente se encarga de inicializar el repo, generar el commit inicial y hacer el push sobre la rama **`master`** (Regla 1.1).
 - **Si YA está versionado en Git:**
   - Si durante el trabajo se actualizaron archivos en `{workspace}-knowledge` (`01-arquitectura-y-contexto.md`, `tasks/`, `plans/`, `tests/`, `docs/`), el asistente debe recordar o proponer al usuario hacer commit y push de esa documentación en `{workspace}-knowledge` (sujeto a la confirmación de la Regla 1) para que el equipo cuente siempre con el conocimiento al día.
+  - La documentación de `{workspace}-knowledge` se puede subir **directo a `master`, sin Merge Request** (Regla 18.4), siempre con `fetch` e inspección previos (Regla 5) y la confirmación de la Regla 1.
 
 ## 4. Versionado y Cachebust de Assets Frontend (Estricto)
 - Cada vez que se modifique o actualice código en archivos de frontend o assets consumidos por el cliente (tales como `.js`, `.ts`, `.jsx`, `.tsx`, `.vue`, `.css`, `.scss`, `.sass`, `.less`, `.json`, etc., o bundles resultantes) cuya carga o importación esté sujeta a caché en el navegador:
@@ -192,7 +193,7 @@ Las ramas se nombran según la modalidad. Los títulos los define el asistente a
 - Si de una conversación de DUDAS E INVESTIGACIÓN surge un plan de implementación, el asistente debe **sugerir al usuario** llevar ese plan a una **conversación distinta** con la modalidad que corresponda (EVOLUCIÓN, MANTENIMIENTO, MIGRACIÓN o NUEVO), para mantener las conversaciones organizadas. El asistente no inicia esa conversación nueva, solo lo recomienda.
 
 ### 10.5 Relación con las reglas de Git
-- Esta regla define **cómo nombrar ramas y redactar commits** cuando el usuario ya autorizó la operación. **No sustituye** la Regla 1: ningún `commit`/`push` ni creación de rama remota se ejecuta sin confirmación explícita del usuario en el chat.
+- Esta regla define **cómo nombrar ramas y redactar commits** cuando el usuario ya autorizó la operación. **No sustituye** la Regla 1: ningún `commit`/`push` ni creación de rama remota se ejecuta sin confirmación explícita del usuario en el chat. La subida directa a `master` se rige además por la Regla 18.4.
 
 ### 10.6 Caja de contexto (obligatoria)
 - En **MANTENIMIENTO, EVOLUCIÓN, MIGRACIÓN y NUEVO**, el asistente **no modifica código** sin la caja de contexto completa. Si falta algún campo, lo pide al usuario en un solo mensaje. No aplica a DUDAS E INVESTIGACIÓN (no modifica código).
@@ -395,8 +396,15 @@ Con un disparador, L1 pasa al menos a L2. Si el cambio afecta el core o varios s
 - Los **ajustes visuales** los valida siempre el desarrollador o el líder técnico; no se automatiza la apertura del navegador en ningún IDE (Regla 12.4). El asistente lo recuerda al cerrar la tarea cuando hubo cambios de front.
 
 ### 18.4 Paso a `master`
-- El merge de cualquier rama a `master` lo aprueba el **líder técnico** (Merge Request en GitLab), confirmando que los cambios ya se validaron. Solo `master` llega a producción.
-- El asistente no ejecuta merges a `master` por su cuenta; cuando el usuario lo solicite, aplica las Reglas 1 y 5 y le recuerda este requisito.
+Hay dos caminos para llegar a `master`. El asistente los explica y la decisión final es del usuario.
+- **Camino A: rama de trabajo + Merge Request (recomendado).** El cambio se sube a su rama de la modalidad (Regla 10.2) y el **líder técnico aprueba el Merge Request en GitLab**, confirmando que ya se validó. Es el camino por defecto en L2 y L3, y siempre que el asistente detecte complejidad.
+- **Camino B: subida directa a `master`.** Es aceptable en tareas rápidas y de baja complejidad (típicamente L1 sin disparadores de la Regla 18.2) y **no exige Merge Request**. Sigue requiriendo la confirmación explícita de la Regla 1.
+- **Detección de complejidad.** Antes de proponer la subida, el asistente evalúa si el ajuste fue complejo: nivel L2 o L3, algún disparador de la Regla 18.2, o un cambio amplio (varios archivos o servicios, lógica de negocio). Si lo es, **sugiere crear una rama alterna** para validar primero los ajustes.
+- **Si el usuario decide subir directo pese a la sugerencia:** el asistente **advierte** en ese mismo mensaje que es una práctica **no aconsejable** y solo procede con la confirmación explícita del usuario. No bloquea la subida.
+- **Registro obligatorio.** En el informe de `tasks/` (steering 03) el asistente agrega el bloque `subida_a_master` (plantilla en `templates/caja-de-contexto.md`). Si hubo subida directa con complejidad detectada, la nota queda así: "Subido directo a master por aprobación del usuario, pese a ser una práctica no aconsejable".
+- **La promoción a producción no cambia, llegue `master` por el camino que llegue:** siempre requiere el **VoBo del líder técnico** para promover el job a producción y, además, su **VoBo al ticket de OTRS** antes de que Infraestructura AMX despliegue. Solo `master` llega a producción.
+- El asistente no ejecuta merges a `master` por su cuenta; cuando el usuario lo solicite, aplica las Reglas 1 y 5.
+- **`{workspace}-knowledge`:** la documentación se sube directo a `master` sin Merge Request, con `fetch` e inspección previos (Regla 5).
 
 ## 19. Observabilidad Mínima de Servicios
 Detalle en el power `amx-observability-dev-standard`.

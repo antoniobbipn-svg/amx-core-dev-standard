@@ -15,3 +15,13 @@ no_modificar:             # "ninguno" si no aplica
 fronteras_seguridad:      # "ninguna" si no aplica
   - ""
 ```
+
+## Registro de subida a master
+<!-- Regla 18.4. Lo agrega el asistente al informe de tasks/ cuando el cambio se sube a master. -->
+```yaml
+subida_a_master:
+  camino: ""                  # directo | rama-con-mr
+  complejidad_detectada: ""   # si | no
+  advertencia_emitida: ""     # si | no (obligatoria si hubo complejidad y se sube directo)
+  nota: ""                    # p. ej. "Subido directo a master por aprobación del usuario, pese a ser una práctica no aconsejable"
+```
