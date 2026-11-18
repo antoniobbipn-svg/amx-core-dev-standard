@@ -10,7 +10,7 @@
       "grupo": "base",
       "condicion": "siempre",
       "texto": "Trabajar en una modalidad: Evolución, Mantenimiento, Migración, Nuevo o Dudas e investigación",
-      "accion": "Aplica la Regla 10.1: pregunta cuál de las 5 modalidades. Si es MANTENIMIENTO, pide de una vez folio, título y descripción principal. Si es DUDAS E INVESTIGACIÓN no se sube nada a Git."
+      "accion": "Aplica la Regla 10.1: pregunta cuál de las 5 modalidades. Salvo DUDAS E INVESTIGACIÓN, pide de una vez la caja de contexto (Regla 10.6: en MANTENIMIENTO incluye folio; título, descripción, criterios de aceptación, no_modificar, fronteras_seguridad) y tras el análisis propone el nivel L1/L2/L3 (Regla 18). Si es DUDAS E INVESTIGACIÓN no se sube nada a Git."
     },
     {
       "id": "mcp",

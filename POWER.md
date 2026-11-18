@@ -26,7 +26,8 @@ Este Power empaqueta el estándar de trabajo de **Canales Digitales AMX** para q
 
 | Componente | Propósito |
 |---|---|
-| `steering/00-reglas-de-trabajo.md` | Reglas de trabajo (Git, aprobación de planes, modalidades, QA, acceso a BD vía MCP, frontend/Jenkins, PowerShell). **Siempre activo.** |
+| `steering/00-reglas-de-trabajo.md` | Reglas de trabajo (Git, aprobación de planes y ruta rápida L1, modalidades y caja de contexto, QA y paquete de liberación, acceso a BD vía MCP e incidentes, frontend/Jenkins, PowerShell, niveles de validación L1/L2/L3, observabilidad mínima). **Siempre activo.** |
+| `templates/caja-de-contexto.md` | Plantilla de la caja de contexto obligatoria (Regla 10.6) que va al inicio del informe o plan de cada tarea. |
 | `steering/01-arquitectura-semilla.md` | Memoria viva de arquitectura **semilla** (esqueleto a poblar con el análisis del workspace). **Siempre activo.** |
 | `steering/02-bootstrap-knowledge.md` | Guía al agente a crear `{workspace}-knowledge` y `{workspace}.code-workspace`. **Siempre activo.** |
 | `steering/03-seguimiento-tareas.md` | Seguimiento de `tasks/`, `plans/`, `tests/`: frontmatter de estado (merge a la rama principal), `INDEX.md`, promoción al steering y revisión bajo demanda. **Siempre activo.** |
@@ -43,7 +44,7 @@ Ejecuta estos pasos la **primera vez** que el Power se active en un workspace. S
 
 ### Paso 0: Idioma e intención
 
-Responde siempre en español. Antes de cualquier análisis o cambio, aplica la **Regla 10.1**: si el primer mensaje del usuario no deja clara la modalidad, pregunta en cuál trabajará (EVOLUCIÓN, MANTENIMIENTO, MIGRACIÓN, NUEVO, DUDAS E INVESTIGACIÓN).
+Responde siempre en español. Antes de cualquier análisis o cambio, aplica la **Regla 10.1**: si el primer mensaje del usuario no deja clara la modalidad, pregunta en cuál trabajará (EVOLUCIÓN, MANTENIMIENTO, MIGRACIÓN, NUEVO, DUDAS E INVESTIGACIÓN). Salvo en DUDAS E INVESTIGACIÓN, pide la **caja de contexto** (Regla 10.6) y, tras el análisis, propone el **nivel L1/L2/L3** (Regla 18).
 
 ### Paso 1: Crear el proyecto de conocimiento y el .code-workspace (CRÍTICO)
 > **Por qué:** un Power de Kiro se activa **on-demand por keywords** y **no ejecuta código al instalarse**. Lo que rige siempre son los steering con `inclusion: always`. Por eso `Install-Power.ps1` instala el steering **global** `templates/global-steering/00-amx-bootstrap-obligatorio.md` en `~/.kiro/steering/`, que obliga al agente, en cualquier workspace y sin activar el power por keywords, a cargar el power y ejecutar este paso al detectar un workspace sin proyecto de conocimiento (guía en `02-bootstrap-knowledge.md`).
