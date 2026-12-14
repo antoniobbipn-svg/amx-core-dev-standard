@@ -24,7 +24,7 @@ Plantilla en `templates/seguimiento-frontmatter.md` del power.
 Cada carpeta (`tasks/`, `plans/`, `tests/`) tiene un `INDEX.md` con una fila por archivo: nombre, estado, rama, promover y resumen de una línea. El agente lo actualiza al crear, subir o cerrar un archivo, en el mismo cambio. `INDEX.md` es un resumen: ante discrepancia, mandan los archivos.
 ## Comportamiento del agente
 1. Al iniciar una tarea: lee los tres `INDEX.md` (son cortos) y avisa de los abiertos o con `promover: pendiente` relacionados con el proyecto o la rama en curso. Abre un archivo solo si hace falta.
-2. Al crear un plan, informe o doc QA: crea el archivo con frontmatter (`estado: abierto`, rama actual) y agrega su fila al índice.
+2. Al crear un plan, informe o doc QA: crea el archivo con frontmatter (`estado: abierto`, rama actual), escribe la caja de contexto (Regla 10.6) al inicio del informe o plan y agrega su fila al índice.
 3. Al subir cambios (Regla 1): es **obligatorio** subir TAMBIÉN el `.md` de la tarea abierta relacionada, con `estado`, `rama` e índice actualizados. Al pedir la confirmación de commit/push del código, lista también el commit del `.md`; no subas nada sin esa confirmación explícita en el mismo turno.
 4. Al cerrar: detecta el merge a la rama principal, pasa `estado: cerrado` y actualiza el índice, solo con evidencia de merge o confirmación del usuario (ver Detección de merge).
 5. Al terminar: si hay conocimiento que cumple el criterio de la Regla 3, promuévelo de forma concisa a `01-arquitectura-y-contexto.md` (el detalle va a `docs/<proyecto>/`) y marca `promover: hecho`.
